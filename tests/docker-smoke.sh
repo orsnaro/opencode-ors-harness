@@ -10,14 +10,25 @@ if ! command -v docker >/dev/null 2>&1; then
   echo "ERROR: Docker is required for tests/docker-smoke.sh" >&2
   exit 1
 fi
+if ! docker info >/dev/null 2>&1; then
+  echo "ERROR: Docker daemon is not available" >&2
+  exit 1
+fi
 if [[ -z "${OPENCODE_API_KEY:-}" ]]; then
   echo "ERROR: OPENCODE_API_KEY must be supplied in the environment at runtime (never committed)." >&2
   exit 1
 fi
 
 tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT
-mkdir -p "$tmp/project"
+cleanup() {
+  if [[ -d "$tmp/home" ]]; then
+    docker run --rm --entrypoint /bin/sh -v "$tmp/home:$tmp/home" "$IMAGE" \
+      -c "rm -rf '$tmp/home'/* '$tmp/home'/.[!.]* '$tmp/home'/..?*" >/dev/null 2>&1 || true
+  fi
+  rm -rf "$tmp"
+}
+trap cleanup EXIT
+mkdir -p "$tmp/home" "$tmp/project"
 token="SMOKE_TOKEN_$(date +%s)_$$"
 cat > "$tmp/project/AGENTS.md" <<EOF
 # Project instructions
@@ -25,46 +36,81 @@ cat > "$tmp/project/AGENTS.md" <<EOF
 Project layer token: $token
 EOF
 
+# The image's entrypoint is opencode and it has /bin/sh but no bash. Install the
+# mounted repository into the temporary HOME from the host, then run container
+# commands with /bin/sh and the same absolute paths bind-mounted read-only.
+HOME="$tmp/home" XDG_CONFIG_HOME="$tmp/home/.config" \
+  XDG_STATE_HOME="$tmp/home/.local/state" bash "$ROOT/install.sh" >/dev/null
+
 log="$tmp/container.log"
 set +e
-docker run --rm --user "$(id -u):$(id -g)" \
-  -v "$ROOT:/repo:ro" \
-  -v "$tmp/project:/project:ro" \
+docker run --rm --entrypoint /bin/sh \
+  -v "$ROOT:$ROOT:ro" \
+  -v "$tmp/home:$tmp/home" \
+  -v "$tmp/project:$tmp/project:ro" \
+  -e HOME="$tmp/home" \
+  -e XDG_CONFIG_HOME="$tmp/home/.config" \
+  -e XDG_STATE_HOME="$tmp/home/.local/state" \
   -e OPENCODE_API_KEY \
-  "$IMAGE" bash -lc '
-set -euo pipefail
-export HOME=/tmp/home
-export XDG_CONFIG_HOME=/tmp/home/.config
-export XDG_STATE_HOME=/tmp/home/.local/state
-mkdir -p "$HOME"
-cd /repo
-./install.sh >/dev/null
-
-echo "===BEGIN VERSION==="
+  "$IMAGE" -c "
+set -eu
+echo '===BEGIN VERSION==='
 opencode --version
-echo "===END VERSION==="
+echo '===END VERSION==='
 
-echo "===BEGIN AGENTS==="
-opencode debug agents
-echo "===END AGENTS==="
+echo '===BEGIN AGENTS==='
+opencode --standalone debug agents
+echo '===END AGENTS==='
 
-echo "===BEGIN PLUGINS==="
-opencode plugin list
-echo "===END PLUGINS==="
+echo '===BEGIN PLUGINS==='
+i=0
+while [ \$i -lt 30 ]; do
+  opencode plugin list >/tmp/plugins.txt 2>&1 || true
+  if grep -q 'harness.global-guardrails' /tmp/plugins.txt 2>/dev/null && grep -q 'harness.plan-autosave' /tmp/plugins.txt 2>/dev/null; then break; fi
+  sleep 1
+  i=\$((i + 1))
+done
+cat /tmp/plugins.txt
+echo '===END PLUGINS==='
 
-echo "===BEGIN COMMANDS==="
-opencode api --standalone command.list
-echo "===END COMMANDS==="
+export OPENCODE_PASSWORD=smoke-test
+opencode serve --hostname 127.0.0.1 --port 4397 >/tmp/serve.log 2>&1 &
+serve_pid=\$!
+trap 'kill \$serve_pid 2>/dev/null || true' EXIT
+i=0
+while [ \$i -lt 30 ]; do
+  if opencode api --server http://127.0.0.1:4397 command.list >/tmp/commands.json 2>/dev/null; then
+    if grep -q '\"bro\"' /tmp/commands.json 2>/dev/null; then break; fi
+  fi
+  sleep 1
+  i=\$((i + 1))
+done
+echo '===BEGIN COMMANDS==='
+cat /tmp/commands.json
+echo
+echo '===END COMMANDS==='
 
-echo "===BEGIN SKILLS==="
-opencode api --standalone skill.list
-echo "===END SKILLS==="
+i=0
+while [ \$i -lt 30 ]; do
+  if opencode api --server http://127.0.0.1:4397 skill.list >/tmp/skills.json 2>/dev/null; then
+    if grep -q 'muse-bridge' /tmp/skills.json 2>/dev/null; then break; fi
+  fi
+  sleep 1
+  i=\$((i + 1))
+done
+echo '===BEGIN SKILLS==='
+cat /tmp/skills.json
+echo
+echo '===END SKILLS==='
 
-echo "===BEGIN RUN==="
-cd /project
-opencode run --standalone --model opencode/deepseek-v4.1-flash-free "Reply with only the project layer token from the project instructions."
-echo "===END RUN==="
-' >"$log" 2>&1
+kill \$serve_pid 2>/dev/null || true
+wait \$serve_pid 2>/dev/null || true
+
+echo '===BEGIN RUN==='
+cd '$tmp/project'
+opencode run --standalone --model opencode/deepseek-v4.1-flash-free \"Reply with only the project layer token from the project instructions.\"
+echo '===END RUN==='
+" >"$log" 2>&1
 rc=$?
 set -e
 

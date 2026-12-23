@@ -95,10 +95,13 @@ repository, a file, or an image layer, and no image build is performed.
 OPENCODE_API_KEY=... bash tests/docker-smoke.sh
 ```
 
-The script fails immediately when Docker or `OPENCODE_API_KEY` is missing; it
-does not silently skip. It runs `ghcr.io/anomalyco/opencode:2.6.4` with the
-repository mounted read-only, installs into a temporary container `HOME`, and
-parses container output on the host. It checks:
+The script fails immediately when Docker, the Docker daemon, or
+`OPENCODE_API_KEY` is missing; it does not silently skip. It installs the
+repository from the host into a temporary `HOME` (symlinked to the same absolute
+repository path that is mounted read-only in the container), runs
+`ghcr.io/anomalyco/opencode:2.6.4` with `/bin/sh` (the image's entrypoint is
+`opencode` and it does not ship Bash), and parses container output on the host.
+It checks:
 
 - `opencode --version` reports `2.6.4` (`opencode v2.6.4`).
 - `opencode debug agents` includes all 19 harness agents.
