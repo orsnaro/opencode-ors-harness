@@ -38,6 +38,18 @@ const AGENT_FILES = [
   "implementation-final-reviewer.md",
 ];
 
+const COMMAND_FILES = [
+  "bro.md",
+  "how.md",
+  "secret-scan.md",
+  "sharpen.md",
+  "teach.md",
+  "unslop.md",
+  "why.md",
+];
+
+const SKILL_DIRS = ["calendar", "hex", "muse-bridge"];
+
 const EXPECTED_FILE_MODELS = {
   "plan+.md": GPT_XHIGH,
   "plan++.md": GPT_MAX,
@@ -274,5 +286,158 @@ test("AGENTS.md and created config files are sanitized", () => {
     for (const match of text.matchAll(/([\w-]+)\.plan-autosave/g)) {
       assert.equal(match[0], "harness.plan-autosave", `${file} namespace`);
     }
+  }
+});
+
+test("commands directory contains exactly the 7 command files", () => {
+  assert.deepEqual(
+    fs.readdirSync(path.join(root, "commands")).sort(),
+    [...COMMAND_FILES].sort(),
+  );
+});
+
+test("secret-scan command uses the portable manual scan hook", () => {
+  const text = fs.readFileSync(
+    path.join(root, "commands", "secret-scan.md"),
+    "utf8",
+  );
+  assert.ok(
+    text.includes(
+      'bash "${XDG_CONFIG_HOME:-$HOME/.config}/opencode/hooks/manual-scan.sh" 2>&1',
+    ),
+    "portable manual scan command",
+  );
+  assert.match(text, /XDG_CONFIG_HOME/);
+  assert.match(text, /opencode\/hooks\/manual-scan\.sh/);
+  assert.doesNotMatch(text, /\/home\//);
+});
+
+test("skills directory contains exactly calendar, hex, and muse-bridge", () => {
+  const skillsDir = path.join(root, "skills");
+  const entries = fs.readdirSync(skillsDir, { withFileTypes: true });
+  assert.deepEqual(
+    entries.map((entry) => entry.name).sort(),
+    [...SKILL_DIRS].sort(),
+  );
+  for (const entry of entries) {
+    assert.ok(entry.isDirectory(), `${entry.name} directory`);
+    assert.ok(
+      fs.existsSync(path.join(skillsDir, entry.name, "SKILL.md")),
+      `${entry.name}/SKILL.md`,
+    );
+  }
+  for (const name of SKILL_DIRS) {
+    const text = fs.readFileSync(
+      path.join(skillsDir, name, "SKILL.md"),
+      "utf8",
+    );
+    assert.equal(frontmatterField(text, "name"), name, `${name} name`);
+  }
+});
+
+test("calendar and muse-bridge skills are sanitized", () => {
+  for (const name of ["calendar", "muse-bridge"]) {
+    const file = `skills/${name}/SKILL.md`;
+    const text = fs.readFileSync(path.join(root, file), "utf8");
+    assert.doesNotMatch(
+      text,
+      /\b(?:\d{1,3}\.){3}\d{1,3}\b/,
+      `${file} IPv4 address`,
+    );
+    assert.doesNotMatch(text, /\.ts\.net\b/i, `${file} tailnet hostname`);
+    assert.doesNotMatch(text, /\/home\//, `${file} absolute home path`);
+    assert.doesNotMatch(text, /https?:\/\//i, `${file} literal endpoint`);
+    assert.doesNotMatch(
+      text,
+      /\b(?:acc|acct|ses|sess|msg|usr|user)_[A-Za-z0-9]{4,}\b/,
+      `${file} fixed identifier`,
+    );
+    assert.doesNotMatch(text, /\bS-\d+\b/, `${file} fixed account ID`);
+    assert.doesNotMatch(
+      text,
+      /\b(?:localhost|(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}):\d{2,5}\b/i,
+      `${file} fixed port`,
+    );
+  }
+});
+
+test("calendar and muse-bridge skills document required settings", () => {
+  const calendar = fs.readFileSync(
+    path.join(root, "skills", "calendar", "SKILL.md"),
+    "utf8",
+  );
+  assert.match(calendar, /~\/\.config\/opencode\/calendar\.local\.md/);
+  assert.match(calendar, /timezone/i);
+  assert.match(calendar, /credential/i);
+
+  const muse = fs.readFileSync(
+    path.join(root, "skills", "muse-bridge", "SKILL.md"),
+    "utf8",
+  );
+  for (
+    const env of [
+      "MUSE_BRIDGE_URL",
+      "MUSE_BRIDGE_API_KEY",
+      "MUSE_BRIDGE_KEY_FILE",
+      "OPENCODE_SERVE_URL",
+      "OPENCODE_SERVE_PASSWORD",
+    ]
+  ) {
+    assert.match(muse, new RegExp(`\\b${env}\\b`), env);
+  }
+  assert.match(muse, /missing/i);
+  assert.match(muse, /never (?:print|log)/i);
+});
+
+test("docs/stt.md documents Hex primary and Deepgram fallback", () => {
+  const text = fs.readFileSync(path.join(root, "docs", "stt.md"), "utf8");
+  assert.match(text, /Hex primary/);
+  assert.match(text, /Deepgram fallback/);
+  assert.match(text, /not automatic failover/);
+  assert.match(text, /OpenCode voice plugin/);
+  for (const env of ["DEEPGRAM_API_KEY", "DEEPGRAM_KEY_PATH"]) {
+    assert.match(text, new RegExp(`\\b${env}\\b`), env);
+  }
+});
+
+test("templates parse and freeze policy declares version 1 and protected paths", () => {
+  const templatesDir = path.join(root, "templates");
+  const policy = JSON.parse(
+    fs.readFileSync(path.join(templatesDir, "freeze-policy.json"), "utf8"),
+  );
+  assert.equal(policy.version, 1);
+  assert.ok(Array.isArray(policy.protected_paths));
+  assert.ok(policy.protected_paths.length > 0);
+  assert.equal(
+    new Set(policy.protected_paths).size,
+    policy.protected_paths.length,
+  );
+  for (const entry of policy.protected_paths) {
+    assert.equal(typeof entry, "string");
+    assert.ok(!path.isAbsolute(entry) && !entry.includes("\\"));
+    const segments = entry.split("/");
+    assert.ok(!segments.includes(".") && !segments.includes(".."));
+  }
+
+  const starter = fs.readFileSync(
+    path.join(templatesDir, "freeze-starter.md"),
+    "utf8",
+  );
+  assert.ok(starter.trim().length > 0);
+  assert.match(starter, /## Contract freeze/);
+  assert.equal((starter.match(/^```/gm) ?? []).length % 2, 0);
+});
+
+test("new command, skill, template, and STT files avoid personal paths", () => {
+  const files = [
+    ...COMMAND_FILES.map((file) => `commands/${file}`),
+    ...SKILL_DIRS.map((name) => `skills/${name}/SKILL.md`),
+    "templates/freeze-policy.json",
+    "templates/freeze-starter.md",
+    "docs/stt.md",
+  ];
+  for (const file of files) {
+    const text = fs.readFileSync(path.join(root, file), "utf8");
+    assert.doesNotMatch(text, /\/home\//, `${file} absolute home path`);
   }
 });
