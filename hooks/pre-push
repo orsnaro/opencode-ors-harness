@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+# Pre-push gate: scan outbound commit history conservatively.
+# Repository findings/errors block; config-directory findings warn only.
+set -uo pipefail
+
+HOOK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+block() {
+  printf 'BLOCKED: %s\n' "$*" >&2
+  exit 1
+}
+
+# shellcheck source=/dev/null
+source "$HOOK_DIR/scan-common.sh" </dev/null || block "could not load scan-common.sh"
+declare -F scan_warnings >/dev/null || block "scan_warnings function missing"
+
+[[ -x "$GITLEAKS_BIN" ]] || block "gitleaks binary missing or not executable: $GITLEAKS_BIN"
+[[ -r "$GITLEAKS_CONFIG" ]] || block "gitleaks config missing or unreadable: $GITLEAKS_CONFIG"
+
+repo_root=$(git rev-parse --show-toplevel 2>/dev/null) || block "could not resolve repository root"
+
+if [[ -e .gitleaksignore || -L .gitleaksignore ]]; then
+  block "Repository .gitleaksignore is prohibited."
+fi
+
+cd "$repo_root" || block "could not enter repository root"
+
+# Don't let helper commands consume the pre-push hook's stdin.
+scan_warnings "$repo_root" </dev/null || printf 'WARNING: config-directory scan returned a nonzero status.\n' >&2
+
+protect_main=$(git config --local --type=bool --default=false --get hooks.protectMain) || block "invalid hooks.protectMain configuration"
+
+status=0
+declare -A seen=()
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [[ -z "${local_ref:-}" ]] && continue
+
+  if [[ "$protect_main" == true && "$remote_ref" == refs/heads/main ]]; then
+    block "Direct pushes to main are prohibited. Use a pull request."
+  fi
+
+  # Support both SHA-1 and SHA-256 object IDs.
+  [[ "$local_sha" =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ &&
+     "$remote_sha" =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ &&
+     ${#local_sha} -eq ${#remote_sha} ]] || block "invalid object ID in pre-push input"
+
+  # Branch/tag deletion: nothing to scan.
+  [[ "$local_sha" =~ ^0+$ ]] && continue
+
+  shallow=$(git rev-parse --is-shallow-repository) || block "could not check repository history"
+  [[ "$shallow" == false ]] || block "shallow repository; fetch full history before pushing"
+
+  local_commit=$(git rev-parse --verify "${local_sha}^{commit}" 2>/dev/null) || block "cannot resolve pushed object to a commit: $local_sha"
+
+  if [[ "$remote_sha" =~ ^0+$ ]]; then
+    # New ref: scan all reachable history.
+    range="$local_commit"
+  elif remote_commit=$(git rev-parse --verify "${remote_sha}^{commit}" 2>/dev/null); then
+    range="${remote_commit}..${local_commit}"
+  else
+    # Remote base unavailable locally: scan full history.
+    printf 'WARNING: remote base unavailable locally; scanning full history.\n' >&2
+    range="$local_commit"
+  fi
+
+  [[ -n "${seen[$range]+x}" ]] && continue
+  seen["$range"]=1
+
+  count=$(git rev-list --count "$range" --) || block "could not enumerate commits: $range"
+  [[ "$count" == 0 ]] && continue
+
+  printf '── scanning outbound commits: %s (%s commits) ──\n' "$range" "$count" >&2
+
+  if ! "$GITLEAKS_BIN" git --redact --no-banner --ignore-gitleaks-allow --config "$GITLEAKS_CONFIG" \
+      --log-opts="--root --diff-merges=separate $range" "$repo_root" </dev/null >&2; then
+    status=1
+  fi
+done
+
+if [[ "$status" -ne 0 ]]; then
+  block "secret finding or repository scan failure. Push aborted."
+fi
+
+exit 0

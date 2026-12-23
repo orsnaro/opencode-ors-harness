@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# gc — stage all, guard, commit. One deterministic step, no model reasoning.
+set -euo pipefail
+
+msg="${1:-}"
+[[ -n "$msg" ]] || { echo 'usage: gc "<message>"' >&2; exit 2; }
+
+git rev-parse --git-dir >/dev/null 2>&1 || { echo 'gc: not a git repo' >&2; exit 2; }
+
+branch=$(git symbolic-ref --quiet --short HEAD 2>/dev/null || git rev-parse --abbrev-ref HEAD)
+case "$branch" in
+  main|master|dev) echo "gc: refusing to commit on $branch" >&2; exit 3 ;;
+esac
+
+git add -A
+
+# Check exactly what will be committed, not the whole working tree.
+bad=$(git diff --cached --name-only -z \
+  | tr '\0' '\n' \
+  | grep -Ev '(^|/)\.env\.example$' \
+  | grep -E '(^|/)\.env($|\.)|(^|/)[^/]+\.env$|\.(pem|key)$|(^|/)id_(rsa|ed25519)$|(^|/)\.netrc$|(^|/)\.npmrc$|(^|/)\.pypirc$|(^|/)\.git-credentials$|(^|/)service\.json$' || true)
+
+if [[ -n "$bad" ]]; then
+  if git rev-parse --verify HEAD >/dev/null 2>&1; then
+    git reset -q
+  else
+    git rm -r --cached --ignore-unmatch . >/dev/null
+  fi
+  printf 'gc: protected files staged, refusing and unstaging:\n%s\n' "$bad" >&2
+  exit 4
+fi
+
+git commit -m "$msg"
+short=$(git rev-parse --short HEAD)
+subject=$(git log -1 --format=%s)
+printf 'gc: committed %s on %s: %s\n' "$short" "$branch" "$subject"

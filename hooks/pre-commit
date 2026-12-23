@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Pre-commit gate: scan staged changes in the current repository.
+# Any repository finding blocks. Config-dir findings are warnings only.
+set -uo pipefail
+
+HOOK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=/dev/null
+source "$HOOK_DIR/scan-common.sh" || exit 1
+
+[[ -r "$GITLEAKS_CONFIG" ]] || {
+  echo "BLOCKED: Gitleaks config missing or unreadable." >&2
+  exit 1
+}
+[[ -x "$GITLEAKS_BIN" ]] || {
+  echo "BLOCKED: gitleaks binary missing at $GITLEAKS_BIN" >&2
+  exit 1
+}
+
+repo_root=$(git rev-parse --show-toplevel 2>/dev/null) || {
+  echo "BLOCKED: pre-commit hook could not resolve the repository root" >&2
+  exit 1
+}
+cd "$repo_root" || exit 1
+
+# Always print config-dir warnings first; they never affect the exit code.
+scan_warnings "$repo_root"
+
+if [[ -e .gitleaksignore || -L .gitleaksignore ]]; then
+  echo "BLOCKED: Repository .gitleaksignore is prohibited." >&2
+  exit 1
+fi
+
+echo "── scanning staged changes for secrets ──" >&2
+if ! "$GITLEAKS_BIN" git --pre-commit --staged --redact --no-banner --ignore-gitleaks-allow --config "$GITLEAKS_CONFIG" >&2; then
+  echo "BLOCKED: secret(s) found in staged changes. Commit aborted." >&2
+  exit 1
+fi
+
+exit 0

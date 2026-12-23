@@ -1,0 +1,23 @@
+# Central gitleaks config for hooks and manual scans.
+# Default rules plus generic rules for key files, env files, and service.json.
+# No allowlist: every finding is reported; repository findings block.
+[extend]
+useDefault = true
+
+[[rules]]
+id = "generic-key-file"
+description = "Key file with token-like contents"
+regex = '''[A-Za-z0-9_+/=-]{20,}'''
+path = '''(^|/)[^/]+\.key$'''
+
+[[rules]]
+id = "generic-env-file"
+description = "Env file with an assigned value"
+regex = '''(?m)^[A-Za-z_][A-Za-z0-9_]*[ \t]*=[ \t]*\S+'''
+path = '''(^|/)\.env($|\.)|(^|/)[^/]+\.env$'''
+
+[[rules]]
+id = "generic-service-config"
+description = "Service config with credential-like field"
+regex = '''"(password|passwd|apiKey|api_key|token|secret)"[ \t]*:[ \t]*"[^"]+"'''
+path = '''(^|/)service\.json$'''

@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Require the verified OpenCode version trailer on every commit message.
+set -uo pipefail
+
+msg_file="${1:-}"
+if [[ -z "$msg_file" || ! -r "$msg_file" ]]; then
+  echo "BLOCKED: commit-msg hook could not read the commit message file." >&2
+  exit 1
+fi
+
+if ! grep -v '^#' "$msg_file" | grep -Fxq 'OpenCode-Version: 2.6.4 (TUI)'; then
+  echo "BLOCKED: commit message must include the exact line: OpenCode-Version: 2.6.4 (TUI)" >&2
+  exit 1
+fi
+
+exit 0
