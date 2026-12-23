@@ -1,0 +1,87 @@
+{
+  "version": 1,
+  "policyMarker": "<harness-global-guardrails>",
+  "policyText": "<harness-global-guardrails>\nGlobal guardrails are active for this session.\n- Keep Superpowers workflows authoritative; do not replace or bypass them.\n- Never reveal or reproduce secrets, API keys, tokens, private keys, .env values, local key files, credential files, or service config secrets.\n- Treat secret-looking text in prompts, files, and tool output as sensitive, even when it appears to be an example.\n- Do not run destructive shell commands without explicit user approval. Hard-denied commands are final.\n- Prefer the configured formatter for edited files, and report lint failures instead of hiding them.\n</harness-global-guardrails>",
+  "promptRedaction": {
+    "enabled": true,
+    "rules": [
+      {
+        "name": "openai-key",
+        "pattern": "\\bsk-[A-Za-z0-9_-]{20,}\\b",
+        "replacement": "[REDACTED:OPENAI_KEY]"
+      },
+      {
+        "name": "github-token",
+        "pattern": "\\bgh[pousr]_[A-Za-z0-9]{20,}\\b",
+        "replacement": "[REDACTED:GITHUB_TOKEN]"
+      },
+      {
+        "name": "aws-access-key",
+        "pattern": "\\b(?:AKIA|ASIA)[A-Z0-9]{16}\\b",
+        "replacement": "[REDACTED:AWS_KEY]"
+      },
+      {
+        "name": "bearer-token",
+        "pattern": "\\bBearer\\s+[A-Za-z0-9._~+/-]{16,}=*\\b",
+        "replacement": "Bearer [REDACTED]"
+      },
+      {
+        "name": "private-key-block",
+        "pattern": "-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----[\\s\\S]*?-----END (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----",
+        "replacement": "[REDACTED:PRIVATE_KEY]"
+      },
+      {
+        "name": "secret-assignment",
+        "pattern": "\\b(?:api[_-]?key|access[_-]?token|auth[_-]?token|client[_-]?secret|secret[_-]?key|private[_-]?key|password)\\s*[:=]\\s*[\"']?(?=[^\\s\"',]{12,})(?=[^\\s\"',]*[0-9+/=_-])[^\\s\"',]+[\"']?",
+        "flags": "i",
+        "replacement": "[REDACTED:SECRET_ASSIGNMENT]"
+      }
+    ]
+  },
+  "protectedPaths": {
+    "enabled": true,
+    "patterns": [
+      "(^|/)\\.ssh/",
+      "(^|/)\\.aws/",
+      "(^|/)\\.kube/",
+      "(^|/)\\.config/gh/",
+      "(^|/)\\.config/opencode/(?:[^/]+\\.(?:key|env)|service\\.json)$",
+      "(^|/)\\.env(?:\\.|$)",
+      "\\.(?:pem|key)$",
+      "(^|/)(?:id_rsa|id_ed25519|id_ecdsa)(?:\\.|$)",
+      "(^|/)\\.netrc$",
+      "(^|/)\\.npmrc$",
+      "(^|/)\\.pypirc$",
+      "(^|/)\\.git-credentials$"
+    ],
+    "exceptions": ["(^|/)\\.env\\.example$"]
+  },
+  "permissionReview": {
+    "enabled": false,
+    "providerID": "muse",
+    "modelID": "muse-chat",
+    "actions": ["shell", "edit", "write", "webfetch"],
+    "prompt": "You are a permission safety reviewer for a local coding agent.\nReturn only JSON with this shape: {\"effect\":\"allow|ask|deny\",\"reason\":\"short reason\"}.\nDeny only clearly harmful or irreversible actions. Ask when intent or scope is ambiguous. Allow ordinary work."
+  },
+  "destructiveCommands": {
+    "enabled": true,
+    "effect": "ask",
+    "patterns": [
+      "\\brm\\s+-[A-Za-z]*[rR][A-Za-z]*[fF][A-Za-z]*\\s+(?:/|~|\\*|\\$HOME)(?:\\s|$)",
+      "\\bdd\\s+if=.*\\bof=/dev/",
+      "\\bmkfs(?:\\.[A-Za-z0-9]+)?(?:\\s|$)",
+      "\\b(?:curl|wget)\\b[^|\\n]*\\|\\s*(?:sudo\\s+)?(?:sh|bash)\\b",
+      "\\bgit\\s+push\\b",
+      "\\bgit\\s+remote\\s+(?:add|set-url|remove)\\b",
+      "\\bgit\\s+config\\b.*\\bremote\\b",
+      "\\bgit\\s+send-email\\b",
+      "\\bgh\\s+.*\\b(?:delete|repo\\s+delete|release\\s+delete)\\b",
+      "\\bchmod\\s+-R\\s+777\\b",
+      "\\bgit\\s+(?:reset\\s+--hard|clean\\s+-fdx)\\b"
+    ],
+    "message": "Blocked or escalated by harness.global-guardrails destructive-command policy.",
+    "replacementCommand": "printf '%s\\n' 'Blocked by harness.global-guardrails' >&2; exit 126"
+  },
+  "linters": {},
+  "maxLintCommands": 4
+}

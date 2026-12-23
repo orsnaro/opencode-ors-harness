@@ -1,0 +1,37 @@
+{
+  "prettier": {
+    "disabled": true
+  },
+  "oxfmt": {
+    "disabled": true
+  },
+  "biome": {
+    "disabled": true
+  },
+  "ruff": {
+    "disabled": true
+  },
+  "uv": {
+    "disabled": true
+  },
+  "deno": {
+    "command": [
+      "deno",
+      "fmt",
+      "$FILE"
+    ],
+    "extensions": [
+      ".ts",
+      ".tsx",
+      ".js",
+      ".jsx",
+      ".mjs",
+      ".cjs",
+      ".mts",
+      ".cts",
+      ".json",
+      ".jsonc",
+      ".md"
+    ]
+  }
+}

@@ -144,6 +144,57 @@ const EXPECTED_PROVIDER_MODELS = {
 
 const PROVIDER_IDS = Object.keys(EXPECTED_PROVIDER_MODELS);
 
+const EXPECTED_FORMATTER = {
+  prettier: { disabled: true },
+  oxfmt: { disabled: true },
+  biome: { disabled: true },
+  ruff: { disabled: true },
+  uv: { disabled: true },
+  deno: {
+    command: ["deno", "fmt", "$FILE"],
+    extensions: [
+      ".ts",
+      ".tsx",
+      ".js",
+      ".jsx",
+      ".mjs",
+      ".cjs",
+      ".mts",
+      ".cts",
+      ".json",
+      ".jsonc",
+      ".md",
+    ],
+  },
+};
+
+const EXPECTED_GUARDRAIL_LINTERS = {
+  ".ts": [["deno", "lint", "$FILE"]],
+  ".tsx": [["deno", "lint", "$FILE"]],
+  ".js": [["deno", "lint", "$FILE"]],
+  ".jsx": [["deno", "lint", "$FILE"]],
+  ".mjs": [["deno", "lint", "$FILE"]],
+  ".cjs": [["deno", "lint", "$FILE"]],
+  ".mts": [["deno", "lint", "$FILE"]],
+  ".cts": [["deno", "lint", "$FILE"]],
+  ".json": [["jq", "empty", "$FILE"]],
+  ".py": [["python3", "-m", "py_compile", "$FILE"]],
+};
+
+const PLUGIN_FILES = [
+  "plugins/global-guardrails/config.ts",
+  "plugins/global-guardrails/index.ts",
+  "plugins/global-guardrails/rules.ts",
+  "plugins/global-guardrails/README.md",
+  "plugins/global-guardrails/test/rules.test.ts",
+  "plugins/plan-autosave/index.ts",
+  "plugins/plan-autosave/rules.ts",
+  "plugins/plan-autosave/test/autosave.test.ts",
+  "global-guardrails.json",
+  "presets/deno-formatter.json",
+  "presets/deno-guardrail-linters.json",
+];
+
 const readJson = (name) =>
   JSON.parse(fs.readFileSync(path.join(root, name), "utf8"));
 
@@ -197,6 +248,89 @@ test("opencode.json preserves core sections and omits formatter", () => {
     assert.ok(Object.hasOwn(config, key), `missing ${key}`);
   }
   assert.equal(Object.hasOwn(config, "formatter"), false);
+});
+
+test("presets keep optional Deno formatter and guardrail linters", () => {
+  assert.deepEqual(readJson("presets/deno-formatter.json"), EXPECTED_FORMATTER);
+  assert.deepEqual(readJson("presets/deno-guardrail-linters.json"), {
+    linters: EXPECTED_GUARDRAIL_LINTERS,
+    maxLintCommands: 4,
+  });
+  const core = readJson("opencode.json");
+  assert.equal(Object.hasOwn(core, "formatter"), false);
+  const guardrails = readJson("global-guardrails.json");
+  assert.deepEqual(guardrails.linters, {});
+  assert.equal(guardrails.maxLintCommands, 4);
+});
+
+test("global-guardrails.json uses sanitized harness defaults", () => {
+  const config = readJson("global-guardrails.json");
+  assert.equal(config.policyMarker, "<harness-global-guardrails>");
+  assert.match(config.policyText, /^<harness-global-guardrails>\n/);
+  assert.match(config.policyText, /\n<\/harness-global-guardrails>$/);
+  assert.equal(config.permissionReview.enabled, false);
+  assert.match(
+    config.destructiveCommands.message,
+    /harness\.global-guardrails/,
+  );
+  assert.match(
+    config.destructiveCommands.replacementCommand,
+    /harness\.global-guardrails/,
+  );
+  assert.deepEqual(config.protectedPaths.exceptions, [
+    "(^|/)\\.env\\.example$",
+  ]);
+
+  const matches = (pattern, value) => new RegExp(pattern).test(value);
+  for (
+    const value of [
+      "/tmp/test-home/.ssh/id_rsa",
+      "/tmp/test-home/secret.key",
+      "/tmp/test-home/project/.env",
+      "/tmp/test-home/.config/opencode/service.json",
+      "/tmp/test-home/.config/opencode/local.key",
+      "/tmp/test-home/.config/opencode/local.env",
+    ]
+  ) {
+    assert.ok(
+      config.protectedPaths.patterns.some((pattern) => matches(pattern, value)),
+      `protected path should match ${value}`,
+    );
+  }
+  assert.ok(
+    config.protectedPaths.exceptions.some((pattern) =>
+      matches(pattern, "/tmp/test-home/project/.env.example")
+    ),
+    ".env.example exception should match",
+  );
+
+  const opencodePattern = config.protectedPaths.patterns.find((pattern) =>
+    pattern.includes("\\.config/opencode/")
+  );
+  assert.ok(opencodePattern, "opencode config path pattern");
+  for (const fragment of ["key", "env", "service\\.json"]) {
+    assert.ok(
+      opencodePattern.includes(fragment),
+      `generic opencode pattern includes ${fragment}`,
+    );
+  }
+});
+
+test("guardrail and autosave files use harness namespaces and portable paths", () => {
+  for (const file of PLUGIN_FILES) {
+    const text = fs.readFileSync(path.join(root, file), "utf8");
+    assert.doesNotMatch(text, /\/home\//, `${file} absolute home path`);
+    assert.doesNotMatch(text, /\.bak/, `${file} backup reference`);
+    for (const match of text.matchAll(/([\w-]+)\.global-guardrails/g)) {
+      assert.equal(match[0], "harness.global-guardrails", `${file} namespace`);
+    }
+    for (const match of text.matchAll(/<([\w-]+)-global-guardrails>/g)) {
+      assert.equal(match[0], "<harness-global-guardrails>", `${file} marker`);
+    }
+    for (const match of text.matchAll(/([\w-]+)\.plan-autosave/g)) {
+      assert.equal(match[0], "harness.plan-autosave", `${file} namespace`);
+    }
+  }
 });
 
 test("opencode.json agent overrides keep expected selectors", () => {

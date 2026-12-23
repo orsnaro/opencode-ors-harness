@@ -1,0 +1,15 @@
+{
+  "linters": {
+    ".ts": [["deno", "lint", "$FILE"]],
+    ".tsx": [["deno", "lint", "$FILE"]],
+    ".js": [["deno", "lint", "$FILE"]],
+    ".jsx": [["deno", "lint", "$FILE"]],
+    ".mjs": [["deno", "lint", "$FILE"]],
+    ".cjs": [["deno", "lint", "$FILE"]],
+    ".mts": [["deno", "lint", "$FILE"]],
+    ".cts": [["deno", "lint", "$FILE"]],
+    ".json": [["jq", "empty", "$FILE"]],
+    ".py": [["python3", "-m", "py_compile", "$FILE"]]
+  },
+  "maxLintCommands": 4
+}
