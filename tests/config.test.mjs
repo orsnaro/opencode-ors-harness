@@ -575,3 +575,154 @@ test("new command, skill, template, and STT files avoid personal paths", () => {
     assert.doesNotMatch(text, /\/home\//, `${file} absolute home path`);
   }
 });
+
+const REQUIRED_ENV = [
+  "OPENCODE_API_KEY",
+  "OPENCODE_BEATAPI_BASE_URL",
+  "OPENCODE_BEATAPI_API_KEY",
+  "OPENCODE_FREEMODEL_BASE_URL",
+  "OPENCODE_FREEMODEL_API_KEY",
+  "OPENCODE_PACKETAI_BASE_URL",
+  "OPENCODE_PACKETAI_API_KEY",
+  "OPENCODE_MUSE_BASE_URL",
+  "OPENCODE_MUSE_API_KEY",
+  "OPENCODE_INFERAFT_BASE_URL",
+  "OPENCODE_INFERAFT_API_KEY",
+  "OPENCODE_ORCAROUTER_BASE_URL",
+  "OPENCODE_ORCAROUTER_API_KEY",
+  "OPENCODE_TOKENROUTER_BASE_URL",
+  "OPENCODE_TOKENROUTER_API_KEY",
+  "OPENCODE_SANDBASE_BASE_URL",
+  "OPENCODE_SANDBASE_API_KEY",
+  "OPENCODE_FORTYTWO_BASE_URL",
+  "OPENCODE_FORTYTWO_API_KEY",
+  "OPENCODE_TOKENHARBOR_BASE_URL",
+  "OPENCODE_TOKENHARBOR_API_KEY",
+  "GOOGLE_CALENDAR_MCP_COMMAND",
+  "DEEPGRAM_API_KEY",
+  "DEEPGRAM_KEY_PATH",
+  "PIPER_MODEL_PATH",
+  "PIPER_PYTHON",
+  "PIPER_PLAYER",
+  "MUSE_BRIDGE_URL",
+  "MUSE_BRIDGE_API_KEY",
+  "MUSE_BRIDGE_KEY_FILE",
+  "OPENCODE_SERVE_URL",
+  "OPENCODE_SERVE_PASSWORD",
+  "BRAINSTORM_PROJECT_ROOT",
+  "BRAINSTORM_RUNTIME_BIN",
+  "BRAINSTORM_SESSION_ROOT",
+  "GITLEAKS_BIN",
+  "GITLEAKS_CONFIG",
+  "HARNESS_BANNED_TERMS",
+];
+
+test("anonymous project-local example exists and safely overrides guardrails", () => {
+  const exampleDir = path.join(root, "examples", "project-local");
+  for (
+    const file of ["AGENTS.md", "README.md", ".opencode/global-guardrails.json"]
+  ) {
+    assert.ok(fs.existsSync(path.join(exampleDir, file)), file);
+  }
+  const override = readJson(
+    "examples/project-local/.opencode/global-guardrails.json",
+  );
+  assert.equal(override.maxLintCommands, 1);
+  assert.ok(override.linters && typeof override.linters === "object");
+  assert.ok(Object.keys(override.linters).length > 0);
+  assert.equal(Object.hasOwn(override, "destructivePatterns"), false);
+  assert.equal(Object.hasOwn(override, "policyText"), false);
+  const global = readJson("global-guardrails.json");
+  assert.ok(override.maxLintCommands < global.maxLintCommands);
+
+  for (
+    const file of ["AGENTS.md", "README.md", ".opencode/global-guardrails.json"]
+  ) {
+    const text = fs.readFileSync(path.join(exampleDir, file), "utf8");
+    assert.doesNotMatch(text, /\/home\//, `${file} absolute home path`);
+    assert.doesNotMatch(text, /https?:\/\//, `${file} endpoint`);
+    assert.doesNotMatch(text, /\.ts\.net\b/i, `${file} private hostname`);
+    assert.doesNotMatch(
+      text,
+      /\b(?:10|100\.(?:6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])|192\.168|172\.(?:1[6-9]|2[0-9]|3[01]))\.\d+\.\d+\b/,
+      `${file} private IP`,
+    );
+    assert.doesNotMatch(
+      text,
+      /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/,
+      `${file} email`,
+    );
+  }
+});
+
+test("README and SECURITY document setup, hooks, credentials, STT, and verification", () => {
+  const readme = fs.readFileSync(path.join(root, "README.md"), "utf8");
+  const flatReadme = readme.replace(/\s+/g, " ");
+  for (
+    const marker of [
+      "./install.sh --dry-run",
+      "./install.sh",
+      "git pull && ./install.sh",
+      "--uninstall",
+      "--git-hooks",
+      "OpenCode-Version: 2.6.4 (TUI)",
+      "/connect",
+      "manual-scan.sh",
+      "Hex primary",
+      "Deepgram fallback",
+      "not automatic failover",
+      "presets/deno-formatter.json",
+      "presets/deno-guardrail-linters.json",
+      "examples/project-local",
+      "backup",
+      "unmanaged",
+      "docs/verification.md",
+      "docs/stt.md",
+      "docs/opencode-version.md",
+      "credential manager",
+    ]
+  ) {
+    assert.ok(flatReadme.includes(marker), `README missing ${marker}`);
+  }
+
+  const security = fs.readFileSync(path.join(root, "SECURITY.md"), "utf8");
+  const flatSecurity = security.replace(/\s+/g, " ");
+  for (
+    const marker of [
+      "gitleaks",
+      "HARNESS_BANNED_TERMS",
+      "manual-scan.sh",
+      "core.hooksPath",
+      ".gitleaksignore",
+      "credential manager",
+    ]
+  ) {
+    assert.ok(flatSecurity.includes(marker), `SECURITY missing ${marker}`);
+  }
+  assert.match(security, /fail[- ]closed/i);
+
+  for (const file of ["README.md", "SECURITY.md"]) {
+    const text = fs.readFileSync(path.join(root, file), "utf8");
+    assert.doesNotMatch(text, /\/home\//, `${file} absolute home path`);
+    assert.doesNotMatch(text, /\.ts\.net\b/i, `${file} private hostname`);
+  }
+});
+
+test(".env.example documents every required name once with empty values", () => {
+  const text = fs.readFileSync(path.join(root, ".env.example"), "utf8");
+  const assignments = new Map();
+  for (const line of text.split(/\r?\n/)) {
+    if (line.trimStart().startsWith("#")) continue;
+    const match = line.match(/^([A-Z][A-Z0-9_]*)=(.*)$/);
+    if (!match) continue;
+    const [, name, value] = match;
+    assignments.set(name, (assignments.get(name) ?? 0) + 1);
+    assert.equal(value, "", `${name} must have an empty value`);
+  }
+  for (const name of REQUIRED_ENV) {
+    assert.equal(assignments.get(name), 1, `${name} must appear once`);
+  }
+  for (const [name, count] of assignments) {
+    assert.equal(count, 1, `${name} must appear once`);
+  }
+});

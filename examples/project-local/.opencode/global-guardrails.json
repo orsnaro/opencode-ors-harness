@@ -1,0 +1,13 @@
+{
+  "linters": {
+    ".md": [
+      [
+        "deno",
+        "fmt",
+        "--check",
+        "$FILE"
+      ]
+    ]
+  },
+  "maxLintCommands": 1
+}
