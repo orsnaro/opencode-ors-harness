@@ -1,0 +1,14 @@
+{
+  "name": "deepgram-flux-voice",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./tui": "./tui.tsx"
+  },
+  "peerDependencies": {
+    "@opentui/core": ">=0.6",
+    "@opentui/solid": ">=0.6",
+    "solid-js": ">=1.9"
+  }
+}
