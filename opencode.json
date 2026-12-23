@@ -1,0 +1,2088 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "plugins": [
+    "superpowers@git+https://github.com/obra/superpowers.git"
+  ],
+  "mcp": {
+    "servers": {
+      "google-calendar": {
+        "type": "local",
+        "command": [
+          "sh",
+          "-c",
+          "if [ -z \"${GOOGLE_CALENDAR_MCP_COMMAND:-}\" ]; then printf '%s\\n' 'calendar MCP not configured: set GOOGLE_CALENDAR_MCP_COMMAND' >&2; exit 1; fi; exec sh -c \"$GOOGLE_CALENDAR_MCP_COMMAND\""
+        ]
+      }
+    }
+  },
+  "compaction": {
+    "auto": true,
+    "buffer": "20%",
+    "keep": {
+      "tokens": 15000
+    }
+  },
+  "agents": {
+    "general": {
+      "model": "opencode/deepseek-v4.1-flash-free",
+      "steps": 30,
+      "permissions": [
+        {
+          "action": "skill",
+          "resource": "subagent-driven-development",
+          "effect": "deny"
+        },
+        {
+          "action": "skill",
+          "resource": "requesting-code-review",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*--pre *",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*--pre=*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*--open-files-in-pager*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*--ext-diff*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*--textconv*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "git add *",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "git commit *",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "git checkout -b *",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "git switch -c *",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "gc *",
+          "effect": "deny"
+        }
+      ]
+    },
+    "explore": {
+      "model": "opencode/deepseek-v4.1-flash-free",
+      "permissions": [
+        {
+          "action": "shell",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "git status *",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git diff *",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git log *",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git show *",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git grep *",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git branch",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git branch --list",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git branch -l",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git branch --all",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git branch -a",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git branch --remotes",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git branch -r",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git branch --verbose",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git branch -v",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git branch -vv",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git branch -av",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git branch -avv",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git branch -rv",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git branch -rvv",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git branch --show-current",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "ls *",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "rg *",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "grep *",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "head *",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "tail *",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "wc *",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "pwd",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "*--pre *",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*--pre=*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*--open-files-in-pager*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*--ext-diff*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*--textconv*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "* -O*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "* -exec*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "* -ok*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*--output *",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*--output=*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*>*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "* -delete*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "* -fprint*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "* -fls*",
+          "effect": "deny"
+        }
+      ]
+    },
+    "plan": {
+      "model": "openai/gpt-6.3-astra#high",
+      "permissions": [
+        {
+          "action": "shell",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "git status *",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git diff *",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git log *",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git show *",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git grep *",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "ls *",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "rg *",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "wc *",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "bash ~/.config/opencode/scripts/brainstorm-start.sh",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "bash ~/.config/opencode/scripts/brainstorm-stop.sh",
+          "effect": "allow"
+        },
+        {
+          "action": "subagent",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "subagent",
+          "resource": "investigator-inherit",
+          "effect": "allow"
+        },
+        {
+          "action": "subagent",
+          "resource": "investigator-free",
+          "effect": "allow"
+        },
+        {
+          "action": "subagent",
+          "resource": "investigator-paid",
+          "effect": "allow"
+        },
+        {
+          "action": "subagent",
+          "resource": "plan-final-reviewer",
+          "effect": "ask"
+        },
+        {
+          "action": "edit",
+          "resource": "docs/superpowers/specs/*",
+          "effect": "ask"
+        },
+        {
+          "action": "edit",
+          "resource": "docs/superpowers/plans/*",
+          "effect": "ask"
+        },
+        {
+          "action": "edit",
+          "resource": ".superpowers/sdd/*",
+          "effect": "ask"
+        },
+        {
+          "action": "edit",
+          "resource": ".superpowers/brainstorm/*",
+          "effect": "ask"
+        },
+        {
+          "action": "edit",
+          "resource": "~/.superpowers/diagnosing-superpowers/*",
+          "effect": "ask"
+        },
+        {
+          "action": "skill",
+          "resource": "subagent-driven-development",
+          "effect": "deny"
+        },
+        {
+          "action": "skill",
+          "resource": "executing-plans",
+          "effect": "deny"
+        },
+        {
+          "action": "skill",
+          "resource": "requesting-code-review",
+          "effect": "deny"
+        },
+        {
+          "action": "skill",
+          "resource": "dispatching-parallel-agents",
+          "effect": "deny"
+        },
+        {
+          "action": "skill",
+          "resource": "test-driven-development",
+          "effect": "deny"
+        },
+        {
+          "action": "skill",
+          "resource": "using-git-worktrees",
+          "effect": "deny"
+        },
+        {
+          "action": "skill",
+          "resource": "finishing-a-development-branch",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": ".opencode/plan/*",
+          "effect": "allow"
+        },
+        {
+          "action": "edit",
+          "resource": "~/.opencode/plan/*",
+          "effect": "allow"
+        },
+        {
+          "action": "edit",
+          "resource": "~/.opencode/plan/*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "*--pre *",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*--pre=*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*--open-files-in-pager*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*--ext-diff*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*--textconv*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "* -O*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "* -exec*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "* -ok*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*--output *",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*--output=*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*>*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "* -delete*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "* -fprint*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "* -fls*",
+          "effect": "deny"
+        }
+      ]
+    },
+    "build": {
+      "model": "openai/gpt-6.3-astra#high",
+      "permissions": [
+        {
+          "action": "shell",
+          "resource": "*--pre *",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*--pre=*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*--open-files-in-pager*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*--ext-diff*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*--textconv*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "gc *",
+          "effect": "allow"
+        },
+        {
+          "action": "subagent",
+          "resource": "plan-final-reviewer",
+          "effect": "deny"
+        },
+        {
+          "action": "subagent",
+          "resource": "implementation-final-reviewer",
+          "effect": "ask"
+        }
+      ]
+    }
+  },
+  "permissions": [
+    {
+      "action": "subagent",
+      "resource": "general",
+      "effect": "deny"
+    },
+    {
+      "action": "subagent",
+      "resource": "explore",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
+      "resource": "*.env",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
+      "resource": "*.env.*",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
+      "resource": "*.env.example",
+      "effect": "allow"
+    },
+    {
+      "action": "read",
+      "resource": "*/.ssh/*",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
+      "resource": "*/.aws/*",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
+      "resource": "*/.kube/*",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
+      "resource": "*/.config/gh/*",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
+      "resource": "*/.config/opencode/muse.key",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
+      "resource": "*/.config/opencode/serve.env",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
+      "resource": "*/.config/opencode/service.json",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
+      "resource": "*.pem",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
+      "resource": "*.key",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
+      "resource": "*id_rsa*",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
+      "resource": "*id_ed25519*",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
+      "resource": "*.netrc",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
+      "resource": "*.npmrc",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
+      "resource": "*.pypirc",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
+      "resource": "*.git-credentials",
+      "effect": "deny"
+    },
+    {
+      "action": "edit",
+      "resource": "*.env",
+      "effect": "deny"
+    },
+    {
+      "action": "edit",
+      "resource": "*.env.*",
+      "effect": "deny"
+    },
+    {
+      "action": "edit",
+      "resource": "*.env.example",
+      "effect": "allow"
+    },
+    {
+      "action": "edit",
+      "resource": "*/.ssh/*",
+      "effect": "deny"
+    },
+    {
+      "action": "edit",
+      "resource": "*/.aws/*",
+      "effect": "deny"
+    },
+    {
+      "action": "edit",
+      "resource": "*/.kube/*",
+      "effect": "deny"
+    },
+    {
+      "action": "edit",
+      "resource": "*/.config/gh/*",
+      "effect": "deny"
+    },
+    {
+      "action": "edit",
+      "resource": "*/.config/opencode/muse.key",
+      "effect": "deny"
+    },
+    {
+      "action": "edit",
+      "resource": "*/.config/opencode/serve.env",
+      "effect": "deny"
+    },
+    {
+      "action": "edit",
+      "resource": "*/.config/opencode/service.json",
+      "effect": "deny"
+    },
+    {
+      "action": "edit",
+      "resource": "*.pem",
+      "effect": "deny"
+    },
+    {
+      "action": "edit",
+      "resource": "*.key",
+      "effect": "deny"
+    },
+    {
+      "action": "edit",
+      "resource": "*id_rsa*",
+      "effect": "deny"
+    },
+    {
+      "action": "edit",
+      "resource": "*id_ed25519*",
+      "effect": "deny"
+    },
+    {
+      "action": "edit",
+      "resource": "*.netrc",
+      "effect": "deny"
+    },
+    {
+      "action": "edit",
+      "resource": "*.npmrc",
+      "effect": "deny"
+    },
+    {
+      "action": "edit",
+      "resource": "*.pypirc",
+      "effect": "deny"
+    },
+    {
+      "action": "edit",
+      "resource": "*.git-credentials",
+      "effect": "deny"
+    },
+    {
+      "action": "write",
+      "resource": "*.env",
+      "effect": "deny"
+    },
+    {
+      "action": "write",
+      "resource": "*.env.*",
+      "effect": "deny"
+    },
+    {
+      "action": "write",
+      "resource": "*.env.example",
+      "effect": "allow"
+    },
+    {
+      "action": "write",
+      "resource": "*/.ssh/*",
+      "effect": "deny"
+    },
+    {
+      "action": "write",
+      "resource": "*/.aws/*",
+      "effect": "deny"
+    },
+    {
+      "action": "write",
+      "resource": "*/.kube/*",
+      "effect": "deny"
+    },
+    {
+      "action": "write",
+      "resource": "*/.config/gh/*",
+      "effect": "deny"
+    },
+    {
+      "action": "write",
+      "resource": "*/.config/opencode/muse.key",
+      "effect": "deny"
+    },
+    {
+      "action": "write",
+      "resource": "*/.config/opencode/serve.env",
+      "effect": "deny"
+    },
+    {
+      "action": "write",
+      "resource": "*/.config/opencode/service.json",
+      "effect": "deny"
+    },
+    {
+      "action": "write",
+      "resource": "*.pem",
+      "effect": "deny"
+    },
+    {
+      "action": "write",
+      "resource": "*.key",
+      "effect": "deny"
+    },
+    {
+      "action": "write",
+      "resource": "*id_rsa*",
+      "effect": "deny"
+    },
+    {
+      "action": "write",
+      "resource": "*id_ed25519*",
+      "effect": "deny"
+    },
+    {
+      "action": "write",
+      "resource": "*.netrc",
+      "effect": "deny"
+    },
+    {
+      "action": "write",
+      "resource": "*.npmrc",
+      "effect": "deny"
+    },
+    {
+      "action": "write",
+      "resource": "*.pypirc",
+      "effect": "deny"
+    },
+    {
+      "action": "write",
+      "resource": "*.git-credentials",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "git add *",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "git commit *",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "git push *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "git *push*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "*/git push *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "gh *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "*/gh *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "glab *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "git remote *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "git config *remote*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "git send-email *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "rm -rf /",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "rm -rf ~",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "sudo rm -rf /",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "dd if=* of=/dev/*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "mkfs*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "git reset --hard *",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "git clean -fdx *",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "chmod -R 777 *",
+      "effect": "ask"
+    },
+    {
+      "action": "skill",
+      "resource": "using-git-worktrees",
+      "effect": "deny"
+    },
+    {
+      "action": "google-calendar_create_event",
+      "resource": "*",
+      "effect": "ask"
+    },
+    {
+      "action": "google-calendar_update_event",
+      "resource": "*",
+      "effect": "ask"
+    },
+    {
+      "action": "google-calendar_delete_event",
+      "resource": "*",
+      "effect": "ask"
+    },
+    {
+      "action": "google-calendar_move_event",
+      "resource": "*",
+      "effect": "ask"
+    },
+    {
+      "action": "google-calendar_create_out_of_office",
+      "resource": "*",
+      "effect": "ask"
+    },
+    {
+      "action": "google-calendar_create_focus_time",
+      "resource": "*",
+      "effect": "ask"
+    },
+    {
+      "action": "google-calendar_raw_request",
+      "resource": "*",
+      "effect": "ask"
+    },
+    {
+      "action": "subagent",
+      "resource": "plan-final-reviewer",
+      "effect": "deny"
+    },
+    {
+      "action": "subagent",
+      "resource": "implementation-final-reviewer",
+      "effect": "deny"
+    }
+  ],
+  "policies": [
+    {
+      "action": "tool.use",
+      "resource": "read:*.env",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "read:*.env.*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "read:*.env.example",
+      "effect": "allow"
+    },
+    {
+      "action": "tool.use",
+      "resource": "read:*/.ssh/*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "read:*/.aws/*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "read:*/.kube/*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "read:*/.config/gh/*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "read:*/.config/opencode/muse.key",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "read:*/.config/opencode/serve.env",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "read:*/.config/opencode/service.json",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "read:*.pem",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "read:*.key",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "read:*id_rsa*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "read:*id_ed25519*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "read:*.netrc",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "read:*.npmrc",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "read:*.pypirc",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "read:*.git-credentials",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "edit:*.env",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "edit:*.env.*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "edit:*.env.example",
+      "effect": "allow"
+    },
+    {
+      "action": "tool.use",
+      "resource": "write:*.env",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "write:*.env.*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "write:*.env.example",
+      "effect": "allow"
+    },
+    {
+      "action": "tool.use",
+      "resource": "edit:*/.ssh/*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "write:*/.ssh/*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "edit:*/.aws/*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "write:*/.aws/*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "edit:*/.kube/*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "write:*/.kube/*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "edit:*/.config/gh/*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "write:*/.config/gh/*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "edit:*/.config/opencode/muse.key",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "write:*/.config/opencode/muse.key",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "edit:*/.config/opencode/serve.env",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "write:*/.config/opencode/serve.env",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "edit:*/.config/opencode/service.json",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "write:*/.config/opencode/service.json",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "edit:*.pem",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "write:*.pem",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "edit:*.key",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "write:*.key",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "edit:*id_rsa*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "write:*id_rsa*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "edit:*id_ed25519*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "write:*id_ed25519*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "edit:*.netrc",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "write:*.netrc",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "edit:*.npmrc",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "write:*.npmrc",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "edit:*.pypirc",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "write:*.pypirc",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "edit:*.git-credentials",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "write:*.git-credentials",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:git push *",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:git *push*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:gh *",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:glab *",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:git remote *",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:git config *remote*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:git send-email *",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:rm -rf /",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:rm -rf ~",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:sudo rm -rf /",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:dd if=* of=/dev/*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:mkfs*",
+      "effect": "deny"
+    }
+  ],
+  "providers": {
+    "beatapi": {
+      "name": "BeatAPI",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "compatibility": {
+        "maxTokensField": "max_tokens"
+      },
+      "settings": {
+        "baseURL": "{env:OPENCODE_BEATAPI_BASE_URL}",
+        "apiKey": "{env:OPENCODE_BEATAPI_API_KEY}"
+      },
+      "models": {
+        "deepseek-v4.1-flash-free": {
+          "name": "DeepSeek V4.1 Flash (free)",
+          "capabilities": {
+            "tools": true,
+            "input": [
+              "text"
+            ],
+            "output": [
+              "text"
+            ]
+          }
+        },
+        "glm-5.3-flash-free": {
+          "name": "GLM 5.3 Flash (free)",
+          "capabilities": {
+            "tools": true,
+            "input": [
+              "text"
+            ],
+            "output": [
+              "text"
+            ]
+          }
+        },
+        "hy4-flash-free": {
+          "name": "Hunyuan HY4 Flash (free)",
+          "capabilities": {
+            "tools": true,
+            "input": [
+              "text"
+            ],
+            "output": [
+              "text"
+            ]
+          }
+        },
+        "deepseek-v4.1-flash": {
+          "name": "DeepSeek V4.1 Flash",
+          "cost": {
+            "input": 0.075,
+            "output": 0.3
+          },
+          "capabilities": {
+            "tools": true,
+            "input": [
+              "text"
+            ],
+            "output": [
+              "text"
+            ]
+          }
+        },
+        "glm-5.3-flash": {
+          "name": "GLM 5.3 Flash",
+          "cost": {
+            "input": 0.06,
+            "output": 0.2
+          },
+          "capabilities": {
+            "tools": true,
+            "input": [
+              "text"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "limit": {
+            "context": 1000000,
+            "output": 128000
+          }
+        },
+        "glm-5.4": {
+          "name": "GLM 5.4",
+          "cost": {
+            "input": 0.56,
+            "output": 1.76
+          },
+          "capabilities": {
+            "tools": true,
+            "input": [
+              "text"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "limit": {
+            "context": 1000000,
+            "output": 128000
+          }
+        },
+        "gpt-6.2-sol": {
+          "name": "GPT-6.2 Sol",
+          "cost": {
+            "input": 0.5,
+            "output": 2.5
+          },
+          "capabilities": {
+            "tools": true,
+            "input": [
+              "text"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "limit": {
+            "context": 1050000,
+            "output": 128000
+          }
+        },
+        "gpt-6-luna": {
+          "name": "GPT-6 Luna",
+          "cost": {
+            "input": 0.025,
+            "output": 0.125
+          },
+          "capabilities": {
+            "tools": true,
+            "input": [
+              "text"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "limit": {
+            "context": 1050000,
+            "output": 128000
+          }
+        },
+        "gpt-6.1-terra": {
+          "name": "GPT-6.1 Terra",
+          "cost": {
+            "input": 0.25,
+            "output": 1.25
+          },
+          "capabilities": {
+            "tools": true,
+            "input": [
+              "text"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "limit": {
+            "context": 1050000,
+            "output": 128000
+          }
+        },
+        "claude-sonnet-5-5": {
+          "name": "Claude Sonnet 5.5",
+          "cost": {
+            "input": 0.7,
+            "output": 3.5
+          },
+          "capabilities": {
+            "tools": true,
+            "input": [
+              "text"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "limit": {
+            "context": 1000000,
+            "output": 128000
+          }
+        },
+        "claude-opus-5-5": {
+          "name": "Claude Opus 5.5",
+          "cost": {
+            "input": 1.4,
+            "output": 7.0
+          },
+          "capabilities": {
+            "tools": true,
+            "input": [
+              "text"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "limit": {
+            "context": 1000000,
+            "output": 128000
+          }
+        },
+        "gemini-3.7-flash": {
+          "name": "Gemini 3.7 Flash",
+          "cost": {
+            "input": 0.4125,
+            "output": 2.0625
+          },
+          "capabilities": {
+            "tools": true,
+            "input": [
+              "text"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "limit": {
+            "context": 1048576,
+            "output": 128000
+          }
+        },
+        "kimi-k3": {
+          "name": "Kimi K3",
+          "cost": {
+            "input": 1.2,
+            "output": 6.0
+          },
+          "capabilities": {
+            "tools": true,
+            "input": [
+              "text"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "limit": {
+            "context": 1048576,
+            "output": 128000
+          }
+        },
+        "mimo-v2.6-flash": {
+          "name": "MiMo V2.6 Flash",
+          "cost": {
+            "input": 0.056,
+            "output": 0.112
+          },
+          "capabilities": {
+            "tools": true,
+            "input": [
+              "text"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "limit": {
+            "context": 1048576,
+            "output": 128000
+          }
+        },
+        "minimax-m4": {
+          "name": "MiniMax M4",
+          "cost": {
+            "input": 0.4,
+            "output": 1.55
+          },
+          "capabilities": {
+            "tools": true,
+            "input": [
+              "text"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "limit": {
+            "context": 1000000
+          }
+        },
+        "grok-4.7": {
+          "name": "Grok 4.7",
+          "cost": {
+            "input": 0.7,
+            "output": 2.1
+          },
+          "capabilities": {
+            "tools": true,
+            "input": [
+              "text"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "limit": {
+            "context": 500000
+          }
+        }
+      }
+    },
+    "orcarouter": {
+      "models": {
+        "deepseek/deepseek-v4.1-flash": {
+          "name": "DeepSeek V4.1 Flash (OrcaRouter)",
+          "capabilities": {
+            "tools": true,
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "limit": {
+            "context": 1048576,
+            "output": 384000
+          }
+        }
+      },
+      "settings": {
+        "baseURL": "{env:OPENCODE_ORCAROUTER_BASE_URL}",
+        "apiKey": "{env:OPENCODE_ORCAROUTER_API_KEY}"
+      }
+    },
+    "tokenrouter": {
+      "models": {
+        "deepseek/deepseek-v4.1-flash": {
+          "name": "DeepSeek V4.1 Flash (TokenRouter)",
+          "capabilities": {
+            "tools": true,
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "limit": {
+            "context": 1048576,
+            "output": 384000
+          }
+        },
+        "deepseek/deepseek-v4.1-flash-1017-free": {
+          "name": "DeepSeek V4.1 Flash 1017 (free)",
+          "capabilities": {
+            "tools": true,
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "limit": {
+            "context": 1048576,
+            "output": 384000
+          }
+        }
+      },
+      "settings": {
+        "baseURL": "{env:OPENCODE_TOKENROUTER_BASE_URL}",
+        "apiKey": "{env:OPENCODE_TOKENROUTER_API_KEY}"
+      }
+    },
+    "sandbase": {
+      "models": {
+        "deepseek/deepseek-v4.1-flash:free": {
+          "name": "DeepSeek V4.1 Flash (free)",
+          "capabilities": {
+            "tools": true,
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "limit": {
+            "context": 1000000,
+            "output": 384000
+          }
+        }
+      },
+      "settings": {
+        "baseURL": "{env:OPENCODE_SANDBASE_BASE_URL}",
+        "apiKey": "{env:OPENCODE_SANDBASE_API_KEY}"
+      }
+    },
+    "fortytwo": {
+      "models": {
+        "deepseek/deepseek-v4.1-flash-1017:free": {
+          "name": "DeepSeek V4.1 Flash 1017 (free)",
+          "capabilities": {
+            "tools": true,
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "limit": {
+            "context": 1048576,
+            "output": 384000
+          }
+        }
+      },
+      "settings": {
+        "baseURL": "{env:OPENCODE_FORTYTWO_BASE_URL}",
+        "apiKey": "{env:OPENCODE_FORTYTWO_API_KEY}"
+      }
+    },
+    "freemodel": {
+      "name": "FreeModel",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "{env:OPENCODE_FREEMODEL_BASE_URL}",
+        "apiKey": "{env:OPENCODE_FREEMODEL_API_KEY}"
+      },
+      "models": {
+        "claude-opus-4-6": {
+          "disabled": true
+        },
+        "claude-opus-4-7": {
+          "disabled": true
+        },
+        "claude-opus-4-8": {
+          "disabled": true
+        },
+        "claude-haiku-4-5-20251001": {
+          "disabled": true
+        },
+        "claude-sonnet-4-6": {
+          "disabled": true
+        },
+        "claude-haiku-5.5": {
+          "name": "Claude Haiku 5.5",
+          "capabilities": {
+            "tools": true,
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "limit": {
+            "context": 1000000,
+            "output": 128000
+          }
+        },
+        "deepseek-v4.1-flash-1017": {
+          "name": "DeepSeek V4.1 Flash 1017",
+          "capabilities": {
+            "tools": true,
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "limit": {
+            "context": 1000000,
+            "output": 128000
+          }
+        },
+        "glm-5.3-flash": {
+          "name": "GLM-5.3 Flash",
+          "capabilities": {
+            "tools": true,
+            "input": [
+              "text"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "limit": {
+            "context": 1000000,
+            "output": 128000
+          }
+        },
+        "gpt-6-luna": {
+          "name": "GPT-6 Luna",
+          "capabilities": {
+            "tools": true,
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "limit": {
+            "context": 1000000,
+            "output": 128000
+          }
+        },
+        "gpt-6.2-astra": {
+          "name": "GPT-6.2 Astra",
+          "capabilities": {
+            "tools": true,
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "limit": {
+            "context": 1050000,
+            "output": 128000
+          }
+        },
+        "grok-4.7": {
+          "name": "Grok 4.7",
+          "capabilities": {
+            "tools": true,
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "limit": {
+            "context": 500000,
+            "output": 128000
+          }
+        }
+      }
+    },
+    "tokenharbor": {
+      "models": {
+        "deepseek-v4.1-flash-1214": {
+          "name": "DeepSeek V4.1 Flash 1214",
+          "limit": {
+            "context": 1048576,
+            "output": 128000
+          }
+        },
+        "glm-5.4": {
+          "name": "GLM 5.4",
+          "limit": {
+            "context": 1000000,
+            "output": 128000
+          }
+        },
+        "gpt-6.3-astra": {
+          "name": "GPT-6.3 Astra",
+          "limit": {
+            "context": 1050000,
+            "output": 128000
+          }
+        },
+        "gpt-6.3-astra-fast": {
+          "name": "GPT-6.3 Astra Fast",
+          "limit": {
+            "context": 1050000,
+            "output": 128000
+          }
+        },
+        "minimax-m4": {
+          "name": "MiniMax M4",
+          "limit": {
+            "context": 1000000,
+            "output": 128000
+          }
+        },
+        "muse-ember-1.1": {
+          "name": "Muse Ember 1.1",
+          "limit": {
+            "context": 1048576,
+            "output": 128000
+          }
+        },
+        "muse-ember-1.1:free": {
+          "name": "Muse Ember 1.1 (free)",
+          "limit": {
+            "context": 1048576,
+            "output": 128000
+          }
+        },
+        "qwen4-35b-a3b": {
+          "name": "Qwen4 35B A3B",
+          "limit": {
+            "context": 1048576,
+            "output": 128000
+          }
+        },
+        "step-5": {
+          "name": "Step 5",
+          "limit": {
+            "context": 1048576,
+            "output": 65536
+          }
+        }
+      },
+      "settings": {
+        "baseURL": "{env:OPENCODE_TOKENHARBOR_BASE_URL}",
+        "apiKey": "{env:OPENCODE_TOKENHARBOR_API_KEY}"
+      }
+    },
+    "packetai": {
+      "name": "Packet.ai (Token Factory)",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "{env:OPENCODE_PACKETAI_BASE_URL}",
+        "apiKey": "{env:OPENCODE_PACKETAI_API_KEY}"
+      },
+      "models": {
+        "deepseek-ai-deepseek-v4-1-flash-1017": {
+          "name": "DeepSeek V4.1 Flash 1017 (Packet.ai)",
+          "capabilities": {
+            "tools": true,
+            "input": [
+              "text"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "limit": {
+            "context": 1048576
+          }
+        },
+        "nvidia-deepseek-v4-1-flash-nvfp4": {
+          "name": "DeepSeek V4.1 Flash NVFP4 (Packet.ai)",
+          "capabilities": {
+            "tools": true,
+            "input": [
+              "text"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "limit": {
+            "context": 131072
+          }
+        },
+        "minimaxai-minimax-m3-1-flash": {
+          "name": "MiniMax M3.1 Flash (Packet.ai)",
+          "capabilities": {
+            "tools": true,
+            "input": [
+              "text"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "limit": {
+            "context": 131072
+          }
+        },
+        "qwen-qwen2-5-1-5b-instruct": {
+          "name": "Qwen2.5 1.5B Instruct (Packet.ai)",
+          "capabilities": {
+            "tools": true,
+            "input": [
+              "text"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "limit": {
+            "context": 32768
+          }
+        }
+      }
+    },
+    "muse": {
+      "name": "Muse (muse.ai bridge)",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "{env:OPENCODE_MUSE_BASE_URL}",
+        "apiKey": "{env:OPENCODE_MUSE_API_KEY}"
+      },
+      "models": {
+        "muse-chat": {
+          "name": "Muse Chat",
+          "capabilities": {
+            "tools": true,
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "limit": {
+            "context": 128000,
+            "output": 8192
+          }
+        }
+      }
+    },
+    "inferaft": {
+      "name": "Inferaft",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "compatibility": {
+        "maxTokensField": "max_tokens"
+      },
+      "settings": {
+        "baseURL": "{env:OPENCODE_INFERAFT_BASE_URL}",
+        "apiKey": "{env:OPENCODE_INFERAFT_API_KEY}"
+      },
+      "models": {
+        "deepseek-v4.1-flash": {
+          "name": "DeepSeek V4.1 Flash (Inferaft, free)",
+          "capabilities": {
+            "tools": true,
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "limit": {
+            "context": 1048560,
+            "output": 393216
+          }
+        }
+      }
+    }
+  }
+}

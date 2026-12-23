@@ -1,0 +1,65 @@
+{
+  "$schema": "https://opencode.ai/v2/cli.json",
+  "plugins": [
+    {
+      "package": "./plugins/deepgram-flux-voice",
+      "options": {
+        "model": "flux-general-en",
+        "hotkey": "ctrl+shift+space",
+        "autoSubmit": false,
+        "sampleRate": 16000,
+        "chunkMs": 80,
+        "eotTimeoutMs": 60000,
+        "maxRecordingMs": 600000
+      }
+    }
+  ],
+  "theme": {
+    "name": "gruvbox"
+  },
+  "session": {
+    "verbosity": "low",
+    "scrollbar": true,
+    "permissions": "prompt",
+    "sidebar": "hide",
+    "grouping": "none",
+    "image_preview": true,
+    "thinking": "hide",
+    "submit_scroll": "keep",
+    "new_location": "launch"
+  },
+  "attention": {
+    "sound": true,
+    "notifications": false,
+    "volume": 0.30000000000000004
+  },
+  "animations": true,
+  "prompt": {
+    "image_preview": true,
+    "paste": "full"
+  },
+  "scroll": {
+    "acceleration": true,
+    "speed": 5.25
+  },
+  "diffs": {
+    "view": "split",
+    "wrap": "none",
+    "single": true
+  },
+  "tabs": {
+    "indicators": "status",
+    "layout": "horizontal",
+    "scope": "global",
+    "mode": "auto"
+  },
+  "debug": {
+    "devtools": false
+  },
+  "terminal": {
+    "title": true
+  },
+  "experimental": {
+    "session-find": true
+  }
+}
