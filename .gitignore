@@ -1,0 +1,13 @@
+*.bak*
+*.key
+*.pem
+.env
+.env.*
+!.env.example
+serve.env
+service.json
+audit-list.txt
+reports/
+node_modules/
+*.log
+/tmp/
