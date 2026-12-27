@@ -18,6 +18,10 @@ if [[ -z "${OPENCODE_API_KEY:-}" ]]; then
   echo "ERROR: OPENCODE_API_KEY must be supplied in the environment at runtime (never committed)." >&2
   exit 1
 fi
+if ! command -v jq >/dev/null 2>&1; then
+  echo "ERROR: jq is required for tests/docker-smoke.sh" >&2
+  exit 1
+fi
 
 tmp=$(mktemp -d)
 cleanup() {
@@ -134,34 +138,53 @@ section() {
   ' "$log"
 }
 
+check_names() {
+  local kind=$1 data=$2
+  shift 2
+  local filter names name
+  case $kind in
+    agent)
+      filter='if type == "array" then .[] | .id else error("agents must be an array") end'
+      ;;
+    command|skill)
+      filter='if type == "array" then .[] | .name elif type == "object" and (.data | type == "array") then .data[] | .name else error("unexpected JSON shape") end'
+      ;;
+    *)
+      note_fail "unknown JSON kind: $kind"
+      return
+      ;;
+  esac
+  # Keep identifiers JSON-quoted so embedded newlines cannot split a name.
+  if ! names=$(jq -ec "$filter" <<< "$data" 2>/dev/null); then
+    note_fail "$kind output is not valid JSON"
+    return
+  fi
+  for name in "$@"; do
+    grep -Fxq -- "\"$name\"" <<< "$names" || note_fail "$kind missing: $name"
+  done
+}
+
 version=$(section VERSION)
 grep -Fq '2.6.4' <<< "$version" || note_fail "opencode version is not 2.6.4"
 
-agents=$(section AGENTS)
-for agent in \
+check_names agent "$(section AGENTS)" \
   build plan plan+ plan++ chatter \
   coder-free coder-paid coder-inherit \
   tester-free tester-paid tester-inherit \
   investigator-free investigator-paid investigator-inherit \
   reviewer-free reviewer-paid reviewer-inherit \
-  plan-final-reviewer implementation-final-reviewer; do
-  grep -Fq -- "$agent" <<< "$agents" || note_fail "agent missing: $agent"
-done
+  plan-final-reviewer implementation-final-reviewer
 
-plugins=$(section PLUGINS)
+plugins=$(section PLUGINS | awk '{print $1}')
 for plugin in harness.global-guardrails harness.plan-autosave deepgram-flux-voice; do
-  grep -Fq -- "$plugin" <<< "$plugins" || note_fail "plugin missing: $plugin"
+  grep -Fxq -- "$plugin" <<< "$plugins" || note_fail "plugin missing: $plugin"
 done
 
-commands=$(section COMMANDS)
-for command in bro how secret-scan sharpen teach unslop why; do
-  grep -Fq -- "$command" <<< "$commands" || note_fail "command missing: $command"
-done
+check_names command "$(section COMMANDS)" \
+  bro how secret-scan sharpen teach unslop why
 
-skills=$(section SKILLS)
-for skill in calendar hex muse-bridge; do
-  grep -Fq -- "$skill" <<< "$skills" || note_fail "skill missing: $skill"
-done
+check_names skill "$(section SKILLS)" \
+  calendar hex muse-bridge
 
 run_output=$(section RUN)
 grep -Fq -- "$token" <<< "$run_output" || note_fail "project AGENTS.md token not returned by free-model run"

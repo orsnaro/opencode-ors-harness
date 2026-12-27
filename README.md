@@ -1,185 +1,178 @@
 # opencode-ors-harness
 
-Public, sanitized, installable backup of an OpenCode-only harness: agents,
-workflows, routing, permissions, skills, commands, plugins, templates, hooks,
-and TUI preferences, with no personal data, credentials, private endpoints, or
-machine-specific paths.
+This is my OpenCode setup for keeping AI-assisted development affordable and
+easy to review. The harness is the layer around the model: it decides which
+agent handles a task, when to ask me for approval, and what to check before
+calling the work done.
 
-## Version
+I’m still refining this workflow. It’s one approach that works for me, not the
+only right way to use OpenCode. Take what fits your projects.
 
-The verified OpenCode version and interface are recorded in
-[docs/opencode-version.md](docs/opencode-version.md): **2.6.4 (TUI)**. Every
-commit in this repository carries the exact trailer
-`OpenCode-Version: 2.6.4 (TUI)`.
+I use this **general-purpose harness across projects**. It leans a little toward
+backend and full-stack engineering, but only the shared workflow lives in my
+global setup. I keep specialized skills and agent instructions in the projects
+that need them. For example, a frontend project can add skills for its design
+system and accessibility checks without loading them into every backend task.
 
-## Prerequisites
+**The local/per-project harness should complement the global one, not compete
+with it.** It should define when agents read and update `DECISION.md` and
+`ROADMAP.md`, and who approves changes. I’d use `DECISION.md` to record what we
+decided and why, and `ROADMAP.md` to track priorities, progress, and what comes
+next.
 
-- OpenCode 2.6.4 (TUI) or a compatible release.
-- Bash, Git, and standard Unix tools for installation and hooks.
-- Optional for verification: Node.js (plugin/config tests), Deno
-  (guardrail-plugin tests), ShellCheck (shell lint), gitleaks (secret scans),
-  and Docker (disposable smoke test).
-- The installer makes no network calls, installs no packages, and never edits
-  shell profiles.
+> [!WARNING]
+> **If you can afford to run a flagship model all the time to do all the work,
+> this harness is probably overkill.** A simpler setup may work better
+> _(although some might call this a fairly simple setup)_.
+>
+> **Start gradually if you can.** Do the work manually first. Then let an agent
+> handle one step at a time, with your approval. As you learn how routing,
+> permissions, and hooks work, move to checking only at key points. Eventually,
+> you might let the whole workflow run and review the result at the end.
 
-## Quick start
+An automatic transmission shifts gears for you. It doesn’t decide where to go or
+when to brake. That’s how I think about coding agents, too.
 
-```sh
-./install.sh --dry-run
-./install.sh
-```
+**You run the AI, not the other way around.** Whether you stay in the loop at
+every step or review the work at the end, you still set the goal, check the
+result, and decide what ships.
 
-Restart OpenCode after installation. Copy variable names from `.env.example`
-into your environment or local secret files and supply values there; never
-commit values. See [Credentials and environment](#credentials-and-environment).
+## How I choose models
 
-To add the bundled global Git hooks, run `./install.sh --git-hooks`. See
-[Git hooks](#git-hooks).
+Astra is my current default, but it isn’t always the best. The lead changes
+often. I’m usually happy with the latest flagship from Kimi, Astra, Fable, Opus,
+or Gemini (Neon or higher). I choose based on what’s working best on my tasks,
+which model I prefer working with, and **cost per successful task**, including
+retries. Time per task is my last tie-breaker.
 
-## Update
+I spend more reasoning effort on **deciding what to build and reviewing the
+result**. Once the plan is clear, a faster, cheaper model can often write the
+code just as well. In my experience, **DeepSeek 4.1 Flash at Max** is a strong
+implementer. It costs very little, sometimes nothing. I wouldn’t rely on it to
+design the solution, plan the work, or give the final sign-off/review.
 
-```sh
-git pull && ./install.sh
-```
+## Why I keep a human in the loop
 
-The installer discovers managed files dynamically and links each item
-individually. Rerun `./install.sh` after pulling new files so they are linked.
-Existing links to the same source are skipped; conflicting destinations are
-backed up first.
+I keep one agent editing at a time so I can follow the diff and check the
+result.
 
-## Installer flags
+Building this is how I’m learning what I can trust agents to do. With more
+confidence or a bigger credit budget, I might let agents run full coding loops
+in parallel, each in its own Git worktree, without waiting for me. For now, that
+costs more and leaves me with more changes to untangle and verify at once.
 
-| Flag          | Behavior                                                                                                  |
-| ------------- | --------------------------------------------------------------------------------------------------------- |
-| `--dry-run`   | Print planned `LINK`, `BACKUP`, `SKIP`, `UNLINK`, or `RESTORE` actions without changing anything.         |
-| `--uninstall` | Remove only symlinks owned by this repository; leave unmanaged files and backups in place.                |
-| `--git-hooks` | Also set global `git config core.hooksPath` to the installed hooks directory and save the previous value. |
-| `--help`      | Print usage.                                                                                              |
+## Who does what?
 
-`--uninstall` and `--git-hooks` cannot be combined and exit with status 2.
-Unknown flags also exit with status 2.
+**Primary agents** are the ones I talk to:
 
-### Managed paths and backups
+| Agent              | Job                                                                               |
+| ------------------ | --------------------------------------------------------------------------------- |
+| `chatter`          | Researches and answers questions without editing files.                           |
+| `plan`             | Explores the code and writes a plan using Astra at High.                          |
+| `plan+` / `plan++` | Same planning role, using Astra at X High or Max, respectively.                   |
+| `build`            | Splits up the work, delegates edits, integrates changes, and verifies the result. |
 
-Managed items are linked individually; the installer never replaces a whole
-config directory:
+**Subagents** get a narrower job. An `investigator` traces code, a `coder` edits
+one or two files, a `tester` runs existing tests, and a `reviewer` checks the
+diff. For risky changes, I use the stronger session model for review. Two
+optional specialists, `plan-final-reviewer` and `implementation-final-reviewer`,
+check the finished plan or implementation with my approval.
+[Agent definitions](agents/)
 
-- `$XDG_CONFIG_HOME/opencode` (default `~/.config/opencode`): `opencode.json`,
-  `cli.json`, `AGENTS.md`, `global-guardrails.json`, and individual entries
-  under `agents/`, `commands/`, `skills/`, `plugins/`, `templates/`, `scripts/`,
-  and `hooks/`.
-- `~/.local/bin/gc`: the guarded commit helper.
+## How the handoff works
 
-If a destination already exists and is not a symlink to the repository source,
-it is moved to
-`$XDG_STATE_HOME/opencode-ors-harness/backups/<UTC timestamp>/...` (default
-under `~/.local/state/opencode-ors-harness/backups/`) before linking. Backup
-directories are mode `700`. Unmanaged files in the same directories, existing
-backups, and shell profiles are never modified.
+1. **Plan.** I agree on the approach with a planning agent, then take the
+   approved plan to `build`. The planner doesn’t start coding.
+2. **Delegate.** `build` gives each subagent one job, the files it can touch,
+   how to check the result, and when to stop. Subagents report back to `build`
+   rather than assigning work to each other.
+3. **Return a structured report.** Each role has a required format. Here’s an
+   example [coder receipt](agents/coder-free.md#output-receipt):
 
-### Uninstall
+   ```text
+   status: done
+   install.sh:118-121 — Reject destinations that alias source files
+   check: bash tests/install.test.sh → all install checks passed
+   next: review
+   ```
 
-`./install.sh --uninstall` removes only symlinks that point at this repository's
-sources. Unmanaged files and backups remain; non-owned destinations are reported
-as `SKIP`. If the global hooks path still equals the installed hooks directory,
-uninstall restores the value saved by `--git-hooks`; if it was changed by the
-user, uninstall leaves it alone.
+   Investigators report locations and search scope. Testers list the
+   environment, commands, counts, blockers, and verdict. Reviewers return
+   severity-ranked findings and a verdict. **`done` means the assignment
+   finished**, not that tests passed or a reviewer approved the change.
+4. **[Validate and repeat](agents/build.md#validating-returns).** For `partial`,
+   `build` delegates only the remaining work. For `blocked`, it resolves the
+   missing input first. A code change with `check: none` goes to a tester.
+   `build` asks once for a corrected report if the format is wrong, then checks
+   the combined result before reporting back to me.
 
-### Git hooks
+## What gets checked, and when?
 
-`./install.sh --git-hooks` links the hook files and activates them globally:
+**The harness doesn’t sandbox agents.** Hooks and permissions limit what agents
+can do, but they don’t isolate them from your machine. I may add sandboxing
+later.
 
-- `pre-commit` scans staged changes and blocks on findings, missing/unreadable
-  gitleaks or config, and repository `.gitleaksignore`.
-- `pre-push` validates hook input, blocks direct pushes to `main` when
-  `hooks.protectMain=true`, rejects shallow repositories, and scans outbound
-  history.
-- `commit-msg` requires the exact line `OpenCode-Version: 2.6.4 (TUI)` in every
-  commit message while the hooks are active.
+- **[OpenCode hooks](plugins/global-guardrails/README.md)** redact likely
+  secrets in prompts, block protected file access, and ask before destructive
+  shell commands by default. After edits, they report configured lint failures.
+- **[Git hooks](docs/setup.md#git-hooks)** are opt-in but apply globally across
+  repositories. `pre-commit` scans staged changes and `pre-push` scans outgoing
+  history and can block direct pushes to `main`. If a required scan fails or
+  can’t run, the hook blocks the commit or push. `commit-msg` checks the version
+  trailer.
+- **[Guarded commits](SECURITY.md#fail-closed-repository-gates)** use `gc`,
+  which refuses commits on `main`, `master`, and `dev` and rejects protected
+  files such as private keys.
+- **[Secret handling](SECURITY.md#secret-handling)** starts with keeping
+  credentials out of the repository. I recommend a secrets manager such as
+  Bitwarden Secrets Manager. It’s optional and isn’t bundled with the harness.
+  Redaction and scanning are a safety net, not a substitute for secure storage.
+- **[Contract freeze](templates/freeze-starter.md)** is a project rule, not a
+  hook. Before editing a frozen path or breaking a declared guarantee, `build`
+  must name the contract, affected files, and reason, then get my explicit
+  approval. It can still inspect the code and work on unrelated files.
 
-The previous `core.hooksPath` value (or `unset`) is saved in
-`$XDG_STATE_HOME/opencode-ors-harness/hooks-path.previous`. These hooks are
-global Git configuration and affect every repository until uninstalled. `gc` and
-the hooks never bypass gitleaks; a repository `.gitleaksignore` is prohibited.
+## Which skills do what?
 
-## Credentials and environment
+I use **Superpowers** to structure development:
 
-Never commit keys, tokens, passwords, private endpoints, account/calendar IDs,
-or personal paths. Supply credentials through:
+- **Brainstorming and writing plans** pin down what to build before edits start.
+- **Subagent-driven development or executing plans** breaks the work into
+  reviewable tasks or follows the plan in one session.
+- **Systematic debugging and test-driven development** help reproduce a problem
+  and check that the fix addresses it.
+- **Code review and verification before completion** catch missed requirements
+  and require evidence that the result works.
 
-- environment variables,
-- local user files with restrictive permissions (for example a key file under
-  `~/.config/opencode/` with mode `600`), or
-- `/connect` inside OpenCode,
+The repo also includes [Calendar](skills/calendar/SKILL.md) for checking
+conflicts before scheduling and [Hex](skills/hex/SKILL.md) for local dictation
+and transcripts.
 
-or load them from a password/credential manager of your choice. The installer
-does not read `.env.example`; it only documents variable names. Every entry in
-`.env.example` has an empty value.
+## Get started
 
-Provider presets keep literal provider/model IDs and use
-`OPENCODE_<ID>_BASE_URL` / `OPENCODE_<ID>_API_KEY` placeholders for endpoints
-and keys. Unset values leave provider configuration empty while model selectors
-remain unchanged. Optional integrations fail soft or visibly as documented: the
-Google Calendar MCP command comes from `GOOGLE_CALENDAR_MCP_COMMAND`, the Muse
-bridge uses `MUSE_BRIDGE_URL`, `MUSE_BRIDGE_API_KEY`/`MUSE_BRIDGE_KEY_FILE`, and
-`OPENCODE_SERVE_URL`/`OPENCODE_SERVE_PASSWORD`, and the Deepgram plugin uses
-`DEEPGRAM_API_KEY` or `DEEPGRAM_KEY_PATH`.
+[Setup and maintenance](docs/setup.md) · [Verification](docs/verification.md) ·
+[Security](SECURITY.md) · [Speech-to-text](docs/stt.md)
 
-### Manual secret scan
+<details>
+<summary>Quick reference: installation, hooks, and optional settings</summary>
 
-With gitleaks available (or via `GITLEAKS_BIN`), run:
+- Preview with `./install.sh --dry-run`, then run `./install.sh`. Update with
+  `git pull && ./install.sh`. The installer makes a backup of conflicting files.
+  `./install.sh --uninstall` leaves unmanaged files alone.
+- [Global Git hooks](docs/setup.md#git-hooks) are opt-in via `--git-hooks` and
+  affect every repository. The required
+  [version trailer](docs/opencode-version.md) is
+  `OpenCode-Version: 2.6.4 (TUI)`.
+- Use `/connect` or a credential manager. Run `bash hooks/manual-scan.sh` to
+  [check for secrets](docs/setup.md#manual-secret-scan).
+- Voice: Hex primary, Deepgram fallback. This is a manual choice, not automatic
+  failover.
+- [Project-local example](examples/project-local/) and optional Deno presets:
+  [formatter](presets/deno-formatter.json) and
+  [linters](presets/deno-guardrail-linters.json).
 
-```sh
-bash "${XDG_CONFIG_HOME:-$HOME/.config}/opencode/hooks/manual-scan.sh"
-```
+</details>
 
-Inside a Git repository it scans staged changes like `pre-commit` and blocks on
-findings; outside a repository it performs a warning-only config scan. From a
-checkout you can also run `bash hooks/manual-scan.sh`.
-
-### Speech-to-text order
-
-See [docs/stt.md](docs/stt.md). The recommended order is **Hex primary, Deepgram
-fallback** through the OpenCode voice plugin. This is a recommended order, not
-automatic failover: choose Deepgram explicitly when Hex is not the right path.
-
-### Optional Deno presets
-
-The core config omits formatter and guardrail linter maps by default. To opt in,
-copy the `formatter` object from `presets/deno-formatter.json` into
-`opencode.json`, and/or merge the `linters` map from
-`presets/deno-guardrail-linters.json` into `global-guardrails.json` while
-keeping `maxLintCommands: 4`. Neither preset is enabled automatically.
-
-## Project-local example
-
-`examples/project-local/` is a fully anonymous example showing global + project
-`AGENTS.md` layering and a project `.opencode/global-guardrails.json` override.
-It contains no real project name, endpoint, account identifier, domain, path, or
-attribution.
-
-## Verification
-
-Local static/unit/installer/hook verification:
-
-```sh
-bash tests/run.sh
-bash tools/check-sanitized.sh
-bash tools/check-version-trailer.sh
-```
-
-Optional local deny-list for repository checks (not stored in the repo):
-
-```sh
-HARNESS_BANNED_TERMS="term-one,term-two" bash tools/check-sanitized.sh
-```
-
-Docker smoke test (requires Docker and a runtime-only `OPENCODE_API_KEY`):
-
-```sh
-OPENCODE_API_KEY=... bash tests/docker-smoke.sh
-```
-
-See [docs/verification.md](docs/verification.md) for exact commands, expected
-results, and credential handling. Security guidance lives in
-[SECURITY.md](SECURITY.md).
+> [!NOTE]
+> This README covers the main approach and a few key decisions. It’s not a
+> complete guide to everything in the harness.

@@ -31,8 +31,8 @@ fi
 
 while IFS= read -r sha; do
   [[ -z "$sha" ]] && continue
-  message="$(git -C "$REPO_ROOT" show -s --format=%B "$sha")"
-  if ! grep -v '^#' <<< "$message" | grep -Fxq -- "$TRAILER"; then
+  trailers="$(git -C "$REPO_ROOT" show -s --format='%(trailers)' "$sha")"
+  if ! grep -Fxq -- "$TRAILER" <<< "$trailers"; then
     report "missing trailer in commit $sha"
   fi
 done <<< "$commits"

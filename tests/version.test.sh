@@ -23,6 +23,7 @@ fail() {
 
 TMP_ROOT="$(mktemp -d)"
 trap 'rm -rf -- "$TMP_ROOT"' EXIT
+export GIT_CONFIG_GLOBAL="$TMP_ROOT/gitconfig" GIT_CONFIG_NOSYSTEM=1
 
 make_repo() {
   local repo="$1"
@@ -73,6 +74,32 @@ if [[ $STATUS -eq 0 ]]; then
   pass "exact trailer exits 0"
 else
   fail "exact trailer exits 0 (status $STATUS)"
+fi
+
+# Version line in the body (not a trailer block) exits 1.
+repo="$TMP_ROOT/body-trailer"
+make_repo "$repo"
+write_version_doc "$repo"
+commit_message "$repo" "$(printf 'feat: body trailer\n\n%s\n\nNot a trailer block.' "$TRAILER")"
+run_checker "$repo"
+if [[ $STATUS -eq 1 ]]; then
+  pass "body-only version line exits 1"
+else
+  fail "body-only version line exits 1 (status $STATUS)"
+fi
+
+# Trailer with non-canonical whitespace exits 1 (no normalization).
+repo="$TMP_ROOT/padded-trailer"
+make_repo "$repo"
+write_version_doc "$repo"
+commit_message "$repo" "feat: padded trailer
+
+OpenCode-Version:  2.6.4 (TUI)"
+run_checker "$repo"
+if [[ $STATUS -eq 1 ]]; then
+  pass "trailer with extra whitespace exits 1"
+else
+  fail "trailer with extra whitespace exits 1 (status $STATUS)"
 fi
 
 # Missing version doc exits 1.
