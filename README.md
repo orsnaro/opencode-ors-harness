@@ -15,10 +15,13 @@ that need them. For example, a frontend project can add skills for its design
 system and accessibility checks without loading them into every backend task.
 
 > [!WARNING]
-> **This is probably overkill if you can always run, e.g., Astra or Opus 5.6 at
-> High or X High, or use even higher effort levels or more capable models.** A
-> simpler setup may work better. I’d also skip this if you don’t want to learn
-> how agent routing, permissions, and hooks work under the hood.
+> **If you can afford to run a flagship model all the time, this harness is
+> probably overkill. A simpler setup may work better.** Think Astra or Opus 5.6
+> at High or X High, for example, or even higher effort levels or more capable
+> models.
+>
+> I’d also skip this if you don’t want to learn how agent routing, permissions,
+> and hooks work under the hood.
 
 ## How I choose models
 
