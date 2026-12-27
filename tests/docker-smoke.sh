@@ -175,9 +175,9 @@ check_names agent "$(section AGENTS)" \
   reviewer-free reviewer-paid reviewer-inherit \
   plan-final-reviewer implementation-final-reviewer
 
-plugins=$(section PLUGINS)
+plugins=$(section PLUGINS | awk '{print $1}')
 for plugin in harness.global-guardrails harness.plan-autosave deepgram-flux-voice; do
-  grep -Fq -- "$plugin" <<< "$plugins" || note_fail "plugin missing: $plugin"
+  grep -Fxq -- "$plugin" <<< "$plugins" || note_fail "plugin missing: $plugin"
 done
 
 check_names command "$(section COMMANDS)" \
