@@ -108,6 +108,10 @@ check the finished plan or implementation with my approval.
 
 ## What gets checked, and when?
 
+**The harness doesn’t sandbox agents.** Hooks and permissions limit what agents
+can do, but they don’t isolate them from your machine. I may add sandboxing
+later.
+
 - **[OpenCode hooks](plugins/global-guardrails/README.md)** redact likely
   secrets in prompts, block protected file access, and ask before destructive
   shell commands by default. After edits, they report configured lint failures.
