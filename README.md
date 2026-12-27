@@ -14,6 +14,11 @@ global setup. I keep specialized skills and agent instructions in the projects
 that need them. For example, a frontend project can add skills for its design
 system and accessibility checks without loading them into every backend task.
 
+**The local harness should complement the global one, not compete with it.** It
+should define when agents read and update `decision.md` and `roadmap.md`, and
+who approves changes. I’d use `decision.md` to record what we decided and why,
+and `roadmap.md` to track priorities, progress, and what comes next.
+
 > [!WARNING]
 > **If you can afford to run a flagship model all the time to do all the work,
 > this harness is probably overkill.** A simpler setup may work better
