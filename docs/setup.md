@@ -12,6 +12,7 @@ repository carries the exact trailer `OpenCode-Version: 2.6.4 (TUI)`.
 
 - OpenCode 2.6.4 (TUI) or a compatible release.
 - Bash, Git, and standard Unix tools for installation and hooks.
+- `jq` on the host for verification and the Docker smoke test.
 - Optional for verification: Node.js (plugin/config tests), Deno
   (guardrail-plugin tests), ShellCheck (shell lint), gitleaks (secret scans),
   and Docker (disposable smoke test).
