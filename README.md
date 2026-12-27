@@ -120,8 +120,9 @@ check the finished plan or implementation with my approval.
   which refuses commits on `main`, `master`, and `dev` and rejects protected
   files such as private keys.
 - **[Secret handling](SECURITY.md#secret-handling)** starts with keeping
-  credentials out of the repository. Redaction and scanning are backups, not a
-  substitute for that rule.
+  credentials out of the repository. I recommend a secrets manager such as
+  Bitwarden Secrets Manager. It’s optional and isn’t bundled with the harness.
+  Redaction and scanning are a safety net, not a substitute for secure storage.
 - **[Contract freeze](templates/freeze-starter.md)** is a project rule, not a
   hook. Before editing a frozen path or breaking a declared guarantee, `build`
   must name the contract, affected files, and reason, then get my explicit
