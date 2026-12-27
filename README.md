@@ -38,7 +38,7 @@ I spend more reasoning effort on **deciding what to build and reviewing the
 result**. Once the plan is clear, a faster, cheaper model can often write the
 code just as well. In my experience, **DeepSeek 4.1 Flash at Max** is a strong
 implementer. It costs very little, sometimes nothing. I wouldn’t rely on it to
-design the solution, plan the work, or give the final sign-off.
+design the solution, plan the work, or give the final sign-off/review.
 
 ## Why I keep a human in the loop
 
