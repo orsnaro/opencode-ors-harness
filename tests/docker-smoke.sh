@@ -154,12 +154,13 @@ check_names() {
       return
       ;;
   esac
-  if ! names=$(jq -er "$filter" <<< "$data" 2>/dev/null); then
+  # Keep identifiers JSON-quoted so embedded newlines cannot split a name.
+  if ! names=$(jq -ec "$filter" <<< "$data" 2>/dev/null); then
     note_fail "$kind output is not valid JSON"
     return
   fi
   for name in "$@"; do
-    grep -Fxq -- "$name" <<< "$names" || note_fail "$kind missing: $name"
+    grep -Fxq -- "\"$name\"" <<< "$names" || note_fail "$kind missing: $name"
   done
 }
 
