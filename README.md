@@ -13,15 +13,50 @@ calling the work done.
 
 ## Why I keep a human in the loop
 
-I use free agents for routine work like finding code and running tests. I want
-to decide when a harder problem warrants spending more credits. Keeping one
-agent at a time in charge of edits also makes it easier for me to follow the
-diff and check the result.
+I spend more reasoning effort on **deciding what to build and reviewing the
+result**. Once the plan is clear, a faster, cheaper model can often write the
+code just as well. In my experience, **DeepSeek 4.1 Flash at Max** is a strong
+implementer. It costs very little, sometimes nothing. I wouldn’t rely on it to
+design the solution, plan the work, or give the final sign-off.
+
+I keep one agent editing at a time so I can follow the diff and check the
+result.
 
 Building this is how I’m learning what I can trust agents to do. With more
 confidence or a bigger credit budget, I might let agents run full coding loops
 in parallel, each in its own Git worktree, without waiting for me. For now, that
 costs more and leaves me with more changes to untangle and verify at once.
+
+## Who does what?
+
+**Primary agents** are the ones I talk to:
+
+| Agent              | Job                                                                               |
+| ------------------ | --------------------------------------------------------------------------------- |
+| `chatter`          | Researches and answers questions without editing files.                           |
+| `plan`             | Explores the code and writes a plan using Astra at High.                          |
+| `plan+` / `plan++` | Same planning role, using Astra at X High or Max, respectively.                   |
+| `build`            | Splits up the work, delegates edits, integrates changes, and verifies the result. |
+
+**Subagents** get a narrower job. An `investigator` traces code, a `coder` edits
+one or two files, a `tester` runs existing tests, and a `reviewer` checks the
+diff. For risky changes, I use the stronger session model for review. Two
+optional specialists, `plan-final-reviewer` and `implementation-final-reviewer`,
+check the finished plan or implementation with my approval.
+[Agent definitions](agents/)
+
+## What gets checked, and when?
+
+- **[OpenCode hooks](plugins/global-guardrails/README.md)** redact likely
+  secrets in prompts, block protected file access, and ask before destructive
+  shell commands by default. After edits, they report configured lint failures.
+- **[Git hooks](docs/setup.md#git-hooks)** are opt-in. `pre-commit` scans staged
+  changes for secrets, `commit-msg` checks the version trailer, and `pre-push`
+  scans outgoing history and can block direct pushes to `main`.
+- **[Contract freeze](templates/freeze-starter.md)** is a project rule, not a
+  hook. Before editing a frozen path or breaking a declared guarantee, `build`
+  must name the contract, affected files, and reason, then get my explicit
+  approval. It can still inspect the code and work on unrelated files.
 
 ## Which skills do what?
 
