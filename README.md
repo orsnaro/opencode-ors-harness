@@ -19,8 +19,8 @@ system and accessibility checks without loading them into every backend task.
 > probably overkill** — _(although some might call this a fairly simple setup)_.
 > A simpler setup may work better.
 >
-> I’d also skip this if you don’t want to learn how agent routing, permissions,
-> and hooks work under the hood.
+> I’d also skip this if you don’t want to learn how things like agent routing,
+> permissions, and hooks work under the hood.
 
 ## How I choose models
 
