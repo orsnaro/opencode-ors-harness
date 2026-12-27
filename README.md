@@ -16,9 +16,9 @@ system and accessibility checks without loading them into every backend task.
 
 > [!WARNING]
 > **If you can afford to run a flagship model all the time, this harness is
-> probably overkill. A simpler setup may work better.** Think Astra or Opus 5.6
-> at High or X High, for example, or even higher effort levels or more capable
-> models.
+> probably overkill** — _(although some might call this a fairly simple setup)_.
+> A simpler setup may work better. Think Astra or Opus 5.6 at High or X High,
+> for example, or even higher effort levels or more capable models.
 >
 > I’d also skip this if you don’t want to learn how agent routing, permissions,
 > and hooks work under the hood.
