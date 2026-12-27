@@ -9,6 +9,10 @@ if [[ ! -d "$ROOT" ]]; then
   echo "FAIL: repository root not found: $ROOT" >&2
   exit 2
 fi
+if ! ROOT="$(cd -- "$ROOT" && pwd -P)"; then
+  echo "FAIL: repository root not readable: $ROOT" >&2
+  exit 2
+fi
 
 if [[ -n "${GITLEAKS_BIN:-}" ]]; then
   :
@@ -84,39 +88,49 @@ trap 'rm -rf "$scan_tmp"' EXIT
 if ! find "$ROOT" \( -name .git -o -name .superpowers -o -name node_modules \) -prune -o -name '*.bak*' -print0 > "$scan_tmp/backups" 2>/dev/null; then
   report "backup discovery failed in $ROOT"
 fi
-while IFS= read -r -d '' hit; do
-  report "backup filename: ${hit#"$ROOT"/}"
-done < "$scan_tmp/backups"
+if [[ -f "$scan_tmp/backups" ]] && { exec 3<"$scan_tmp/backups"; } 2>/dev/null; then
+  while IFS= read -r -d '' hit; do
+    report "backup filename: ${hit#"$ROOT"/}"
+  done <&3
+  exec 3<&-
+else
+  report "backup discovery list unreadable in $ROOT"
+fi
 
 if ! find "$ROOT" \( -name .git -o -name .superpowers -o -name node_modules \) -prune -o -type f -print0 > "$scan_tmp/files" 2>/dev/null; then
   report "file discovery failed in $ROOT"
 fi
 
-while IFS= read -r -d '' file; do
-  rel="${file#"$ROOT"/}"
-  LC_ALL=C grep -Iq . "$file" >/dev/null 2>&1
-  rc=$?
-  if (( rc == 1 )); then
-    continue
-  fi
-  if (( rc > 1 )); then
-    report "read error in $rel"
-    continue
-  fi
+if [[ -f "$scan_tmp/files" ]] && { exec 3<"$scan_tmp/files"; } 2>/dev/null; then
+  while IFS= read -r -d '' file; do
+    rel="${file#"$ROOT"/}"
+    LC_ALL=C grep -Iq . "$file" >/dev/null 2>&1
+    rc=$?
+    if (( rc == 1 )); then
+      continue
+    fi
+    if (( rc > 1 )); then
+      report "read error in $rel"
+      continue
+    fi
 
-  grep_scan "$file" "$rel" "home-directory path" -nE "$home_re"
-  grep_scan "$file" "$rel" "private IPv4" -nE "\b${private_re}\b"
-  grep_scan "$file" "$rel" "private hostname" -nE "$tsnet_re"
-  email_scan "$file" "$rel"
+    grep_scan "$file" "$rel" "home-directory path" -nE "$home_re"
+    grep_scan "$file" "$rel" "private IPv4" -nE "\b${private_re}\b"
+    grep_scan "$file" "$rel" "private hostname" -nE "$tsnet_re"
+    email_scan "$file" "$rel"
 
-  if [[ -n "${HARNESS_BANNED_TERMS:-}" ]]; then
-    while IFS= read -r term; do
-      term="${term%$'\r'}"
-      [[ -z "$term" ]] && continue
-      grep_scan "$file" "$rel" "banned term" -nF "$term"
-    done < <(printf '%s\n' "$HARNESS_BANNED_TERMS" | tr ',' '\n')
-  fi
-done < "$scan_tmp/files"
+    if [[ -n "${HARNESS_BANNED_TERMS:-}" ]]; then
+      while IFS= read -r term; do
+        term="${term%$'\r'}"
+        [[ -z "$term" ]] && continue
+        grep_scan "$file" "$rel" "banned term" -nF "$term"
+      done < <(printf '%s\n' "$HARNESS_BANNED_TERMS" | tr ',' '\n')
+    fi
+  done <&3
+  exec 3<&-
+else
+  report "file discovery list unreadable in $ROOT"
+fi
 
 if ! "$GITLEAKS_BIN" dir --redact --no-banner --ignore-gitleaks-allow --config "$GITLEAKS_CONFIG" "$ROOT" >/dev/null; then
   report "gitleaks findings or scan failure in $ROOT"

@@ -87,6 +87,17 @@ mkdir -p "$bad_term"
 printf 'value=%s\n' "$banned_term" > "$bad_term/file"
 BANNED="$banned_term" expect_private_fail "banned term" "$bad_term"
 
+term_link="$tmp/term-link"
+ln -s "$bad_term" "$term_link"
+BANNED="$banned_term" expect_private_fail "banned term via symlinked root" "$term_link"
+
+interior_link_root="$tmp/interior-link-root"
+mkdir -p "$interior_link_root"
+printf 'Clean fixture.\n' > "$interior_link_root/README.md"
+ln -s "$bad_term/file" "$interior_link_root/escape"
+BANNED="$banned_term" run_check "$interior_link_root" >/dev/null ||
+  fail "interior symlink should not be followed"
+
 expect_fail "missing gitleaks" env GITLEAKS_BIN="$tmp/missing" GITLEAKS_CONFIG="$CONFIG" bash "$CHECK" "$clean"
 expect_fail "missing gitleaks config" env GITLEAKS_BIN="$STUB" GITLEAKS_CONFIG="$tmp/missing.toml" bash "$CHECK" "$clean"
 
@@ -98,6 +109,36 @@ bad_discovery="$tmp/discovery"
 mkdir -p "$bad_discovery"
 printf 'path=/%s/%s/file %s\n' home alice "$MARKER" > "$bad_discovery/file"
 expect_private_fail "failed discovery" "$bad_discovery" PATH="$fake_find:$PATH"
+
+real_find="$(command -v find)"
+break_lists="$tmp/break-lists"
+cat > "$break_lists" <<EOF
+find() {
+  command "$real_find" "\$@"
+  local rc=\$?
+  if [[ "\${BREAK_LIST:-}" == backups && ! -e "\$scan_tmp/files" ]]; then
+    rm -f -- "\$scan_tmp/backups"
+    ln -s /nonexistent "\$scan_tmp/backups"
+  fi
+  if [[ "\${BREAK_LIST:-}" == files && ( -e "\$scan_tmp/files" || -L "\$scan_tmp/files" ) ]]; then
+    rm -f -- "\$scan_tmp/files"
+    ln -s /nonexistent "\$scan_tmp/files"
+  fi
+  return \$rc
+}
+EOF
+unreadable="$tmp/unreadable-lists"
+mkdir -p "$unreadable"
+printf 'Clean %s\n' "$MARKER" > "$unreadable/README.md"
+printf 'data\n' > "$unreadable/${MARKER}.bak"
+expect_private_fail "unreadable backup list" "$unreadable" \
+  BASH_ENV="$break_lists" BREAK_LIST=backups
+
+unreadable_files="$tmp/unreadable-files"
+mkdir -p "$unreadable_files"
+printf 'value=privateword_%s\n' "$MARKER" > "$unreadable_files/file"
+BANNED="privateword_$MARKER" expect_private_fail "unreadable file list" "$unreadable_files" \
+  BASH_ENV="$break_lists" BREAK_LIST=files
 
 no_mapfile="$tmp/no-mapfile"
 printf 'enable -n mapfile 2>/dev/null || true\n' > "$no_mapfile"
