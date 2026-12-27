@@ -169,5 +169,6 @@ and transcripts.
 
 </details>
 
-This README covers the main approach and a few key decisions. It’s not a
-complete guide to everything in the harness.
+> [!NOTE]
+> This README covers the main approach and a few key decisions. It’s not a
+> complete guide to everything in the harness.
