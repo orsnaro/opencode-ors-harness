@@ -66,12 +66,25 @@ check the finished plan or implementation with my approval.
 2. **Delegate.** `build` gives each subagent one job, the files it can touch,
    how to check the result, and when to stop. Subagents report back to `build`
    rather than assigning work to each other.
-3. **Report back.** A coder might say: “I changed the installer. The alias test
-   passed. I couldn’t test hook recovery because Git was unavailable.” Now
-   `build` knows what changed, what was verified, and what’s still open.
-4. **Check and repeat.** `build` resolves blockers, sends unfinished work back,
-   and gets the diff reviewed. It verifies the combined result before telling me
-   what passed and what it couldn’t check.
+3. **Return a structured report.** Each role has a required format. Here’s an
+   example [coder receipt](agents/coder-free.md#output-receipt):
+
+   ```text
+   status: done
+   install.sh:118-121 — Reject destinations that alias source files
+   check: bash tests/install.test.sh → all install checks passed
+   next: review
+   ```
+
+   Investigators report locations and search scope. Testers list the
+   environment, commands, counts, blockers, and verdict. Reviewers return
+   severity-ranked findings and a verdict. **`done` means the assignment
+   finished**, not that tests passed or a reviewer approved the change.
+4. **[Validate and repeat](agents/build.md#validating-returns).** For `partial`,
+   `build` delegates only the remaining work. For `blocked`, it resolves the
+   missing input first. A code change with `check: none` goes to a tester.
+   `build` asks once for a corrected report if the format is wrong, then checks
+   the combined result before reporting back to me.
 
 ## What gets checked, and when?
 
