@@ -140,4 +140,9 @@ mkdir -p "$bad_utf8_email"
 printf 'mail=%s_%s@%s\377\n' user "$MARKER" corp.invalid > "$bad_utf8_email/file"
 expect_private_fail "invalid UTF-8 email" "$bad_utf8_email" LC_ALL=C.UTF-8
 
+bad_utf8_home="$tmp/utf8-home"
+mkdir -p "$bad_utf8_home"
+printf 'path=/%s/%s/file %s\n' home '用户' "$MARKER" > "$bad_utf8_home/file"
+expect_private_fail "non-Latin home path under UTF-8" "$bad_utf8_home" LC_ALL=C.UTF-8
+
 echo "all sanitize checks passed"

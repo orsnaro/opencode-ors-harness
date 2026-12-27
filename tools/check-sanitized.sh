@@ -43,7 +43,7 @@ allowed_email_re='@([a-z0-9-]+\.)*example\.(com|org|net)$'
 grep_scan() {
   local file=$1 rel=$2 label=$3 flags=$4 pattern=$5
   local out rc hit
-  out="$(LC_ALL=C grep -a "$flags" -- "$pattern" "$file" 2>/dev/null)"
+  out="$(grep -a "$flags" -- "$pattern" "$file" 2>/dev/null)"
   rc=$?
   if (( rc > 1 )); then
     report "grep failed for $label in $rel"
