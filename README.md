@@ -167,3 +167,6 @@ and transcripts.
   [linters](presets/deno-guardrail-linters.json).
 
 </details>
+
+This README covers the main approach and a few key decisions. It’s not a
+complete guide to everything in the harness.
