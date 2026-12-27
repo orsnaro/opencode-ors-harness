@@ -11,13 +11,21 @@ calling the work done.
 > I’d also skip this if you don’t want to learn how agent routing, permissions,
 > and hooks work under the hood.
 
-## Why I keep a human in the loop
+## How I choose models
+
+Astra is my current default, but it isn’t always the best. The lead changes
+often. I’m usually happy with the latest flagship from Kimi, Astra, Fable, Opus,
+or Gemini (Neon or higher). I choose based on what’s working best on my tasks,
+which model I prefer working with, and **cost per successful task**, including
+retries. Time per task is my last tie-breaker.
 
 I spend more reasoning effort on **deciding what to build and reviewing the
 result**. Once the plan is clear, a faster, cheaper model can often write the
 code just as well. In my experience, **DeepSeek 4.1 Flash at Max** is a strong
 implementer. It costs very little, sometimes nothing. I wouldn’t rely on it to
 design the solution, plan the work, or give the final sign-off.
+
+## Why I keep a human in the loop
 
 I keep one agent editing at a time so I can follow the diff and check the
 result.
