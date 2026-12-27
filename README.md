@@ -53,6 +53,20 @@ optional specialists, `plan-final-reviewer` and `implementation-final-reviewer`,
 check the finished plan or implementation with my approval.
 [Agent definitions](agents/)
 
+## How the handoff works
+
+1. **Plan.** I agree on the approach with a planning agent, then take the
+   approved plan to `build`. The planner doesn’t start coding.
+2. **Delegate.** `build` gives each subagent one job, the files it can touch,
+   how to check the result, and when to stop. Subagents report back to `build`
+   rather than assigning work to each other.
+3. **Report back.** A coder might say: “I changed the installer. The alias test
+   passed. I couldn’t test hook recovery because Git was unavailable.” Now
+   `build` knows what changed, what was verified, and what’s still open.
+4. **Check and repeat.** `build` resolves blockers, sends unfinished work back,
+   and gets the diff reviewed. It verifies the combined result before telling me
+   what passed and what it couldn’t check.
+
 ## What gets checked, and when?
 
 - **[OpenCode hooks](plugins/global-guardrails/README.md)** redact likely
