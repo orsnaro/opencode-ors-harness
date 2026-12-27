@@ -25,8 +25,13 @@ next.
 > this harness is probably overkill.** A simpler setup may work better
 > _(although some might call this a fairly simple setup)_.
 >
-> I’d also skip this if you don’t want to learn how things like agent routing,
-> permissions, and hooks work under the hood.
+> **Start gradually if you can.** Do the work manually first. Then let an agent
+> handle one step at a time, with your approval. As you learn how routing,
+> permissions, and hooks work, move to checking only at key points. Eventually,
+> you might let the whole workflow run and review the result at the end.
+
+An automatic transmission shifts gears for you. It doesn’t decide where to go or
+when to brake. That’s how I think about coding agents, too.
 
 **You run the AI, not the other way around.** Whether you stay in the loop at
 every step or review the work at the end, you still set the goal, check the
