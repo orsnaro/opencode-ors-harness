@@ -15,12 +15,16 @@ that need them. For example, a frontend project can add skills for its design
 system and accessibility checks without loading them into every backend task.
 
 > [!WARNING]
-> **If you can afford to run a flagship model all the time, this harness is
-> probably overkill** — _(although some might call this a fairly simple setup)_.
-> A simpler setup may work better.
+> **If you can afford to run a flagship model all the time to do all the work,
+> this harness is probably overkill** — _(although some might call this a fairly
+> simple setup)_. A simpler setup may work better.
 >
 > I’d also skip this if you don’t want to learn how things like agent routing,
 > permissions, and hooks work under the hood.
+
+**You run the AI, not the other way around.** Whether you stay in the loop at
+every step or review the work at the end, you still set the goal, check the
+result, and decide what ships.
 
 ## How I choose models
 
