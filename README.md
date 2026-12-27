@@ -112,9 +112,8 @@ I use **Superpowers** to structure development:
   and require evidence that the result works.
 
 The repo also includes [Calendar](skills/calendar/SKILL.md) for checking
-conflicts before scheduling, [Hex](skills/hex/SKILL.md) for local dictation and
-transcripts, and [Muse Bridge](skills/muse-bridge/SKILL.md) for pairing an
-OpenCode server with a local bridge.
+conflicts before scheduling and [Hex](skills/hex/SKILL.md) for local dictation
+and transcripts.
 
 ## Get started
 
