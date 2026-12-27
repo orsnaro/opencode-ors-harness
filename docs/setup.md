@@ -41,7 +41,9 @@ git pull && ./install.sh
 The installer discovers managed files dynamically and links each item
 individually. Rerun `./install.sh` after pulling new files so they are linked.
 Existing links to the same source are skipped; conflicting destinations are
-backed up first.
+backed up first. Keep the checkout separate from the install destinations.
+Updates and uninstalls remove dangling links only when their targets match the
+corresponding paths in this checkout.
 
 ## Installer flags
 
@@ -79,7 +81,8 @@ backups, and shell profiles are never modified.
 sources. Unmanaged files and backups remain; non-owned destinations are reported
 as `SKIP`. If the global hooks path still equals the installed hooks directory,
 uninstall restores the value saved by `--git-hooks`; if it was changed by the
-user, uninstall leaves it alone.
+user, uninstall leaves it alone. If Git cannot read or restore the setting,
+uninstall stops before unlinking files. Resolve the Git error and retry.
 
 ### Git hooks
 

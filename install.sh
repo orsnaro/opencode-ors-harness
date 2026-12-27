@@ -97,6 +97,18 @@ check_parent() {
   [[ -d "$p" ]] || die "destination parent is not a directory: $p"
 }
 
+HOOKS_CURRENT_SET=0
+HOOKS_CURRENT=""
+read_hooks_path() {
+  local status=0
+  HOOKS_CURRENT=$(git config --global --get core.hooksPath 2>/dev/null) || status=$?
+  case "$status" in
+    0) HOOKS_CURRENT_SET=1 ;;
+    1) HOOKS_CURRENT=""; HOOKS_CURRENT_SET=0 ;;
+    *) die "failed to read global core.hooksPath (git exit $status)" ;;
+  esac
+}
+
 preflight() {
   (( ${#SRCS[@]} > 0 )) || die "no managed items found in $ROOT"
   local i src dest
@@ -104,22 +116,28 @@ preflight() {
     src=${SRCS[$i]}
     dest=${DESTS[$i]}
     [[ -e "$src" ]] || die "missing source: $src"
+    if [[ "$(dirname "$dest")" -ef "$(dirname "$src")" &&
+          "$(basename "$dest")" == "$(basename "$src")" ]]; then
+      die "destination aliases source: $dest"
+    fi
     check_parent "$(dirname "$dest")"
   done
   if (( GIT_HOOKS )); then
     command -v git >/dev/null 2>&1 || die "git is required for --git-hooks"
+    read_hooks_path
+    if [[ "$HOOKS_CURRENT_SET" == 1 && "$HOOKS_CURRENT" == "unset" ]]; then
+      die "global core.hooksPath value 'unset' conflicts with saved-state sentinel"
+    fi
     check_parent "$(dirname "$STATE_DIR")"
+  fi
+  if (( UNINSTALL )) && [[ -f "$HOOK_STATE" ]]; then
+    command -v git >/dev/null 2>&1 || die "git is required to restore core.hooksPath"
+    read_hooks_path
   fi
 }
 
 same_symlink() {
-  local dest=$1 src=$2 target resolved_dest resolved_src
-  [[ -L "$dest" ]] || return 1
-  target=$(readlink "$dest" 2>/dev/null || true)
-  [[ "$target" == "$src" ]] && return 0
-  resolved_dest=$(readlink -f -- "$dest" 2>/dev/null || true)
-  resolved_src=$(readlink -f -- "$src" 2>/dev/null || true)
-  [[ -n "$resolved_dest" && "$resolved_dest" == "$resolved_src" ]]
+  [[ -L "$1" && "$1" -ef "$2" ]]
 }
 
 timestamp=$(date -u +%Y%m%dT%H%M%SZ)
@@ -193,6 +211,48 @@ uninstall_items() {
   done
 }
 
+unlink_stale_link() {
+  local link=$1
+  if (( DRY_RUN )); then
+    echo "UNLINK $link"
+  else
+    rm -- "$link"
+    echo "UNLINK $link"
+  fi
+}
+
+cleanup_stale_links() {
+  local link target expected rel
+  local links=(
+    "$CONFIG_DIR/opencode.json"
+    "$CONFIG_DIR/cli.json"
+    "$CONFIG_DIR/AGENTS.md"
+    "$CONFIG_DIR/global-guardrails.json"
+    "$CONFIG_DIR/agents/"*.md
+    "$CONFIG_DIR/commands/"*.md
+    "$CONFIG_DIR/skills/"*
+    "$CONFIG_DIR/plugins/"*
+    "$CONFIG_DIR/templates/"*
+    "$CONFIG_DIR/scripts/"*.sh
+    "$CONFIG_DIR/hooks/"*
+    "$BIN_DIR/gc"
+  )
+  for link in "${links[@]}"; do
+    [[ -L "$link" && ! -e "$link" ]] || continue
+    target=""
+    IFS= read -r -d '' target < <(readlink -z -- "$link" 2>/dev/null) || true
+    if [[ "$link" == "$BIN_DIR/gc" ]]; then
+      expected="$ROOT/bin/gc"
+    else
+      rel=${link#"$CONFIG_DIR"/}
+      expected="$ROOT/$rel"
+    fi
+    if [[ "$target" == "$expected" ]]; then
+      unlink_stale_link "$link"
+    fi
+  done
+}
+
 git_hooks_install() {
   if (( DRY_RUN )); then
     echo "HOOKSPATH $HOOKS_DIR"
@@ -200,38 +260,39 @@ git_hooks_install() {
   fi
   mkdir -p "$STATE_DIR"
   chmod 700 "$STATE_DIR"
-  local current
-  current=$(git config --global --get core.hooksPath 2>/dev/null || true)
-  if [[ "$current" != "$HOOKS_DIR" ]]; then
-    if [[ -n "$current" ]]; then
-      printf '%s\n' "$current" > "$HOOK_STATE"
-    else
-      printf 'unset\n' > "$HOOK_STATE"
-    fi
-    chmod 600 "$HOOK_STATE"
-    git config --global core.hooksPath "$HOOKS_DIR"
+  if [[ "$HOOKS_CURRENT_SET" == 1 && "$HOOKS_CURRENT" == "$HOOKS_DIR" ]]; then
+    return
   fi
+  if [[ "$HOOKS_CURRENT_SET" == 1 ]]; then
+    printf '%s\n' "$HOOKS_CURRENT" > "$HOOK_STATE"
+  else
+    printf 'unset\n' > "$HOOK_STATE"
+  fi
+  chmod 600 "$HOOK_STATE"
+  git config --global core.hooksPath "$HOOKS_DIR" ||
+    die "failed to set global core.hooksPath"
 }
 
 git_hooks_uninstall() {
   [[ -f "$HOOK_STATE" ]] || return 0
-  local current previous
-  current=$(git config --global --get core.hooksPath 2>/dev/null || true)
+  local previous
   previous=$(cat "$HOOK_STATE")
-  if [[ "$current" == "$HOOKS_DIR" ]]; then
+  if [[ "$HOOKS_CURRENT_SET" == 1 && "$HOOKS_CURRENT" == "$HOOKS_DIR" ]]; then
     if (( DRY_RUN )); then
       echo "RESTORE $previous"
     else
       if [[ "$previous" == "unset" ]]; then
-        git config --global --unset core.hooksPath 2>/dev/null || true
+        git config --global --unset core.hooksPath ||
+          die "failed to restore global core.hooksPath"
       else
-        git config --global core.hooksPath "$previous"
+        git config --global core.hooksPath "$previous" ||
+          die "failed to restore global core.hooksPath"
       fi
       rm -f "$HOOK_STATE"
       echo "RESTORE $previous"
     fi
   else
-    echo "SKIP core.hooksPath (current: ${current:-unset})"
+    echo "SKIP core.hooksPath (current: ${HOOKS_CURRENT:-unset})"
     (( DRY_RUN )) || rm -f "$HOOK_STATE"
   fi
 }
@@ -240,9 +301,11 @@ discover
 preflight
 
 if (( UNINSTALL )); then
-  uninstall_items
   git_hooks_uninstall
+  uninstall_items
+  cleanup_stale_links
 else
   install_items
+  cleanup_stale_links
   if (( GIT_HOOKS )); then git_hooks_install; fi
 fi
