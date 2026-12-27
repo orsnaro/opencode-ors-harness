@@ -5,6 +5,12 @@ easy to review. The harness is the layer around the model: it decides which
 agent handles a task, when to ask me for approval, and what to check before
 calling the work done.
 
+I use this **general-purpose harness across projects**. It leans a little toward
+backend and full-stack engineering, but only the shared workflow lives in my
+global setup. I keep specialized skills and agent instructions in the projects
+that need them. For example, a frontend project can add skills for its design
+system and accessibility checks without loading them into every backend task.
+
 > [!WARNING]
 > **This is probably overkill if you can run Astra at High or X High, or Opus
 > 5.6 at High, X High, or Plus, all the time.** A simpler setup may work better.
