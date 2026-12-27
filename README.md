@@ -111,9 +111,17 @@ check the finished plan or implementation with my approval.
 - **[OpenCode hooks](plugins/global-guardrails/README.md)** redact likely
   secrets in prompts, block protected file access, and ask before destructive
   shell commands by default. After edits, they report configured lint failures.
-- **[Git hooks](docs/setup.md#git-hooks)** are opt-in. `pre-commit` scans staged
-  changes for secrets, `commit-msg` checks the version trailer, and `pre-push`
-  scans outgoing history and can block direct pushes to `main`.
+- **[Git hooks](docs/setup.md#git-hooks)** are opt-in but apply globally across
+  repositories. `pre-commit` scans staged changes and `pre-push` scans outgoing
+  history and can block direct pushes to `main`. If a required scan fails or
+  can’t run, the hook blocks the commit or push. `commit-msg` checks the version
+  trailer.
+- **[Guarded commits](SECURITY.md#fail-closed-repository-gates)** use `gc`,
+  which refuses commits on `main`, `master`, and `dev` and rejects protected
+  files such as private keys.
+- **[Secret handling](SECURITY.md#secret-handling)** starts with keeping
+  credentials out of the repository. Redaction and scanning are backups, not a
+  substitute for that rule.
 - **[Contract freeze](templates/freeze-starter.md)** is a project rule, not a
   hook. Before editing a frozen path or breaking a declared guarantee, `build`
   must name the contract, affected files, and reason, then get my explicit
