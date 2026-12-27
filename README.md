@@ -15,10 +15,11 @@ that need them. For example, a frontend project can add skills for its design
 system and accessibility checks without loading them into every backend task.
 
 > [!WARNING]
-> **This is probably overkill if you can run Astra at High or X High, or Opus
-> 5.6 at High, X High, or Plus, all the time.** A simpler setup may work better.
-> I’d also skip this if you don’t want to learn how agent routing, permissions,
-> and hooks work under the hood.
+> **This is probably overkill if you can run, e.g., Astra at High or X High,
+> Opus 5.6 at High, X High, or Plus, or even more capable models at higher
+> effort levels all the time.** A simpler setup may work better. I’d also skip
+> this if you don’t want to learn how agent routing, permissions, and hooks work
+> under the hood.
 
 ## How I choose models
 
