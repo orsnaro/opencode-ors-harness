@@ -89,29 +89,79 @@ discover() {
   fi
 }
 
-check_parent() {
-  local p=$1
+physical_dir() {
+  local p=$1 rest=""
   while [[ "$p" != "/" && "$p" != "." && ! -e "$p" ]]; do
+    rest="/$(basename "$p")$rest"
     p=$(dirname "$p")
   done
   [[ -d "$p" ]] || die "destination parent is not a directory: $p"
+  local real
+  real=$(cd -- "$p" && pwd -P)
+  if [[ "$real" == "/" ]]; then
+    printf '/%s' "${rest#/}"
+  else
+    printf '%s%s' "$real" "$rest"
+  fi
+}
+
+check_parent() {
+  physical_dir "$1" >/dev/null
 }
 
 HOOKS_CURRENT_SET=0
 HOOKS_CURRENT=""
 read_hooks_path() {
-  local status=0
-  HOOKS_CURRENT=$(git config --global --get core.hooksPath 2>/dev/null) || status=$?
+  local status=0 raw
+  raw=$(git config --global --get core.hooksPath 2>/dev/null && printf x) || status=$?
   case "$status" in
-    0) HOOKS_CURRENT_SET=1 ;;
+    0)
+      raw=${raw%x}
+      raw=${raw%$'\n'}
+      if [[ "$raw" == *$'\n' ]]; then
+        die "global core.hooksPath ends with a newline"
+      fi
+      HOOKS_CURRENT=$raw
+      HOOKS_CURRENT_SET=1
+      ;;
     1) HOOKS_CURRENT=""; HOOKS_CURRENT_SET=0 ;;
     *) die "failed to read global core.hooksPath (git exit $status)" ;;
   esac
 }
 
+HOOKS_SAVED=""
+hooks_state_value() {
+  [[ -f "$HOOK_STATE" ]] || return 1
+  local raw
+  raw=$(cat -- "$HOOK_STATE" && printf x) || die "failed to read hooks state: $HOOK_STATE"
+  raw=${raw%x}
+  raw=${raw%$'\n'}
+  if [[ "$raw" == *$'\n' ]]; then
+    die "saved core.hooksPath ends with a newline: $HOOK_STATE"
+  fi
+  HOOKS_SAVED=$raw
+}
+
+check_pending_hooks_state() {
+  if [[ "$HOOKS_CURRENT_SET" == 1 && "$HOOKS_CURRENT" == "$HOOKS_DIR" ]]; then
+    return 0
+  fi
+  hooks_state_value || return 0
+  local desired
+  if [[ "$HOOKS_CURRENT_SET" == 1 ]]; then
+    desired=$HOOKS_CURRENT
+  else
+    desired=unset
+  fi
+  [[ "$HOOKS_SAVED" == "$desired" ]] ||
+    die "refusing to overwrite pending core.hooksPath state: $HOOK_STATE"
+}
+
 preflight() {
   (( ${#SRCS[@]} > 0 )) || die "no managed items found in $ROOT"
-  local i src dest
+  local i src dest parent_real dest_real
+  local root_real
+  root_real=$(cd "$ROOT" && pwd -P)
   for i in "${!SRCS[@]}"; do
     src=${SRCS[$i]}
     dest=${DESTS[$i]}
@@ -120,7 +170,18 @@ preflight() {
           "$(basename "$dest")" == "$(basename "$src")" ]]; then
       die "destination aliases source: $dest"
     fi
-    check_parent "$(dirname "$dest")"
+    parent_real=$(physical_dir "$(dirname "$dest")")
+    if [[ "$parent_real" == "$root_real" || "$parent_real" == "$root_real"/* ]]; then
+      die "destination parent is inside checkout: $dest"
+    fi
+    if [[ "$parent_real" == "/" ]]; then
+      dest_real="/$(basename "$dest")"
+    else
+      dest_real="$parent_real/$(basename "$dest")"
+    fi
+    if [[ "$dest_real" == "$root_real" || "$root_real" == "$dest_real"/* ]]; then
+      die "destination overlaps checkout: $dest"
+    fi
   done
   if (( GIT_HOOKS )); then
     command -v git >/dev/null 2>&1 || die "git is required for --git-hooks"
@@ -128,6 +189,7 @@ preflight() {
     if [[ "$HOOKS_CURRENT_SET" == 1 && "$HOOKS_CURRENT" == "unset" ]]; then
       die "global core.hooksPath value 'unset' conflicts with saved-state sentinel"
     fi
+    check_pending_hooks_state
     check_parent "$(dirname "$STATE_DIR")"
   fi
   if (( UNINSTALL )) && [[ -f "$HOOK_STATE" ]]; then
@@ -137,7 +199,12 @@ preflight() {
 }
 
 same_symlink() {
-  [[ -L "$1" && "$1" -ef "$2" ]]
+  local raw target
+  [[ -L "$1" ]] || return 1
+  raw=$(readlink -- "$1" 2>/dev/null && printf x) || return 1
+  target=${raw%x}
+  target=${target%$'\n'}
+  [[ "$target" == "$2" ]]
 }
 
 timestamp=$(date -u +%Y%m%dT%H%M%SZ)
@@ -222,7 +289,7 @@ unlink_stale_link() {
 }
 
 cleanup_stale_links() {
-  local link target expected rel
+  local link expected rel
   local links=(
     "$CONFIG_DIR/opencode.json"
     "$CONFIG_DIR/cli.json"
@@ -239,15 +306,13 @@ cleanup_stale_links() {
   )
   for link in "${links[@]}"; do
     [[ -L "$link" && ! -e "$link" ]] || continue
-    target=""
-    IFS= read -r -d '' target < <(readlink -z -- "$link" 2>/dev/null) || true
     if [[ "$link" == "$BIN_DIR/gc" ]]; then
       expected="$ROOT/bin/gc"
     else
       rel=${link#"$CONFIG_DIR"/}
       expected="$ROOT/$rel"
     fi
-    if [[ "$target" == "$expected" ]]; then
+    if same_symlink "$link" "$expected"; then
       unlink_stale_link "$link"
     fi
   done
@@ -275,8 +340,8 @@ git_hooks_install() {
 
 git_hooks_uninstall() {
   [[ -f "$HOOK_STATE" ]] || return 0
-  local previous
-  previous=$(cat "$HOOK_STATE")
+  hooks_state_value || return 0
+  local previous=$HOOKS_SAVED
   if [[ "$HOOKS_CURRENT_SET" == 1 && "$HOOKS_CURRENT" == "$HOOKS_DIR" ]]; then
     if (( DRY_RUN )); then
       echo "RESTORE $previous"

@@ -159,6 +159,40 @@ expect_status 1 "aliased parent" bash "$alias_root/install.sh"
 [[ "$(cat "$alias_root/opencode.json")" == '{"alias":1}' ]] || fail "alias install changed source"
 [[ ! -e "$STATE_DIR" ]] || fail "alias install created state"
 
+# Destination equal to, inside, or containing the checkout is rejected before mutation.
+setup_env "equals checkout"
+overlap_parent="$tmp/overlap-parent"
+overlap_checkout="$overlap_parent/calendar"
+mkdir -p "$overlap_checkout/skills/calendar" "$CONFIG_DIR"
+printf 'x\n' > "$overlap_checkout/skills/calendar/SKILL.md"
+cp "$ROOT/install.sh" "$overlap_checkout/install.sh"
+ln -s "$overlap_parent" "$CONFIG_DIR/skills"
+expect_status 1 "destination equals checkout" bash "$overlap_checkout/install.sh"
+[[ -d "$overlap_checkout" && -f "$overlap_checkout/skills/calendar/SKILL.md" ]] ||
+  fail "equals destination mutated checkout"
+[[ ! -e "$STATE_DIR" ]] || fail "equals destination created state"
+
+setup_env "parent inside checkout"
+inside_checkout="$tmp/inside-checkout"
+mkdir -p "$inside_checkout/skills/demo" "$inside_checkout/skills/other" "$CONFIG_DIR"
+printf 'x\n' > "$inside_checkout/skills/demo/SKILL.md"
+cp "$ROOT/install.sh" "$inside_checkout/install.sh"
+ln -s "$inside_checkout/skills/other" "$CONFIG_DIR/skills"
+expect_status 1 "destination parent inside checkout" bash "$inside_checkout/install.sh"
+[[ ! -e "$inside_checkout/skills/other/demo" ]] || fail "inside parent created link"
+[[ ! -e "$STATE_DIR" ]] || fail "inside parent created state"
+
+setup_env "ancestor checkout"
+ancestor_parent="$tmp/ancestor-parent"
+ancestor_checkout="$ancestor_parent/calendar/nested"
+mkdir -p "$ancestor_checkout/skills/calendar" "$CONFIG_DIR"
+printf 'x\n' > "$ancestor_checkout/skills/calendar/SKILL.md"
+cp "$ROOT/install.sh" "$ancestor_checkout/install.sh"
+ln -s "$ancestor_parent" "$CONFIG_DIR/skills"
+expect_status 1 "destination contains checkout" bash "$ancestor_checkout/install.sh"
+[[ -d "$ancestor_checkout" && -f "$ancestor_checkout/skills/calendar/SKILL.md" ]] ||
+  fail "ancestor destination mutated checkout"
+
 # Stale owned links clean up in dry-run and real runs; foreign and inexact links survive.
 setup_env "links home"
 mkdir -p "$CONFIG_DIR/hooks" "$CONFIG_DIR/agents" "$BIN_DIR"
@@ -196,6 +230,18 @@ expect_status 0 "uninstall stale globs" bash "$ROOT/install.sh" --uninstall
 [[ -L "$foreign_gc" ]] || fail "foreign dangling gc removed"
 [[ -L "$foreign_agent" ]] || fail "non-managed agent link removed"
 
+# Symlink to an external hardlink is not treated as owned.
+setup_env "hardlink symlink"
+hard_repo="$tmp/hardlink-repo"
+mkdir -p "$hard_repo" "$CONFIG_DIR"
+cp "$ROOT/install.sh" "$hard_repo/install.sh"
+printf '{"hard":1}\n' > "$hard_repo/opencode.json"
+ln "$hard_repo/opencode.json" "$tmp/external-opencode.json"
+ln -s "$tmp/external-opencode.json" "$CONFIG_DIR/opencode.json"
+out=$(bash "$hard_repo/install.sh" --uninstall)
+grep -q '^SKIP ' <<< "$out" || fail "hardlink symlink uninstall SKIP"
+[[ -L "$CONFIG_DIR/opencode.json" ]] || fail "hardlink symlink removed"
+
 # Git read errors fail before mutation and preserve state and foreign links.
 setup_env "read error"
 mkdir -p "$CONFIG_DIR/hooks"
@@ -221,6 +267,38 @@ expect_status 1 "literal unset hooksPath" bash "$ROOT/install.sh" --git-hooks
 [[ "$(git config --global --get core.hooksPath)" == unset ]] || fail "literal unset hooksPath changed"
 [[ ! -e "$STATE_DIR/hooks-path.previous" ]] || fail "literal unset state written"
 [[ ! -e "$CONFIG_DIR/opencode.json" && ! -L "$CONFIG_DIR/opencode.json" ]] || fail "literal unset mutated links"
+
+# Pending hooks recovery state is preserved when the config home changes.
+setup_env "pending hooks state"
+export XDG_CONFIG_HOME="$tmp/pending-xdg-a"
+export XDG_STATE_HOME="$tmp/pending-xdg-state"
+CONFIG_DIR="$XDG_CONFIG_HOME/opencode"
+STATE_DIR="$XDG_STATE_HOME/opencode-ors-harness"
+HOOKS_DIR="$CONFIG_DIR/hooks"
+BIN_DIR="$HOME/.local/bin"
+bash "$ROOT/install.sh" --git-hooks >/dev/null
+pending_old_hooks="$CONFIG_DIR/hooks"
+[[ "$(cat "$STATE_DIR/hooks-path.previous")" == unset ]] || fail "pending unset state missing"
+export XDG_CONFIG_HOME="$tmp/pending-xdg-b"
+CONFIG_DIR="$XDG_CONFIG_HOME/opencode"
+HOOKS_DIR="$CONFIG_DIR/hooks"
+mkdir "$GIT_CONFIG_GLOBAL.lock"
+expect_status 1 "XDG change pending hooks state" bash "$ROOT/install.sh" --git-hooks
+rmdir "$GIT_CONFIG_GLOBAL.lock"
+[[ "$(cat "$STATE_DIR/hooks-path.previous")" == unset ]] || fail "pending hooks state overwritten"
+[[ "$(git config --global --get core.hooksPath)" == "$pending_old_hooks" ]] ||
+  fail "hooksPath changed despite pending state"
+
+# Trailing newline hooksPath is rejected, not silently changed.
+setup_env "newline hooks path"
+newline_hooks="/tmp/hooks"$'\n'
+git config --global core.hooksPath "$newline_hooks"
+expect_status 1 "trailing newline hooksPath" bash "$ROOT/install.sh" --git-hooks
+[[ "$(git config --global --get core.hooksPath; printf x)" == "${newline_hooks}"$'\nx' ]] ||
+  fail "trailing newline hooksPath changed"
+[[ ! -e "$STATE_DIR/hooks-path.previous" ]] || fail "trailing newline hooks state written"
+[[ ! -e "$CONFIG_DIR/opencode.json" && ! -L "$CONFIG_DIR/opencode.json" ]] ||
+  fail "trailing newline hooksPath mutated links"
 
 # Locked config writes preserve recovery state, links, and foreign links.
 setup_env "locked restore"
