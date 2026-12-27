@@ -43,7 +43,7 @@ allowed_email_re='@([a-z0-9-]+\.)*example\.(com|org|net)$'
 grep_scan() {
   local file=$1 rel=$2 label=$3 flags=$4 pattern=$5
   local out rc hit
-  out="$(grep "$flags" -- "$pattern" "$file" 2>/dev/null)"
+  out="$(LC_ALL=C grep -a "$flags" -- "$pattern" "$file" 2>/dev/null)"
   rc=$?
   if (( rc > 1 )); then
     report "grep failed for $label in $rel"
@@ -57,7 +57,7 @@ grep_scan() {
 
 email_scan() {
   local file=$1 rel=$2 out rc hit email lower
-  out="$(grep -noE -- "$email_re" "$file" 2>/dev/null)"
+  out="$(LC_ALL=C grep -a -noE -- "$email_re" "$file" 2>/dev/null)"
   rc=$?
   if (( rc > 1 )); then
     report "grep failed for email scan in $rel"

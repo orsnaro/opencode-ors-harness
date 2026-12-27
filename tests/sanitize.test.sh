@@ -130,4 +130,14 @@ expect_private_fail "grep probe failure" "$bad_grep" \
 expect_private_fail "grep scan failure" "$bad_grep" \
   PATH="$fake_grep:$PATH" MARKER="$MARKER" REAL_GREP="$real_grep" FAKE_GREP_MODE=scan
 
+bad_utf8_term="$tmp/utf8-term"
+mkdir -p "$bad_utf8_term"
+printf 'hiddenword_%s\377\n' "$MARKER" > "$bad_utf8_term/file"
+BANNED=hiddenword expect_private_fail "invalid UTF-8 banned term" "$bad_utf8_term" LC_ALL=C.UTF-8
+
+bad_utf8_email="$tmp/utf8-email"
+mkdir -p "$bad_utf8_email"
+printf 'mail=%s_%s@%s\377\n' user "$MARKER" corp.invalid > "$bad_utf8_email/file"
+expect_private_fail "invalid UTF-8 email" "$bad_utf8_email" LC_ALL=C.UTF-8
+
 echo "all sanitize checks passed"
