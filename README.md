@@ -16,8 +16,8 @@ system and accessibility checks without loading them into every backend task.
 
 > [!WARNING]
 > **If you can afford to run a flagship model all the time to do all the work,
-> this harness is probably overkill** — _(although some might call this a fairly
-> simple setup)_. A simpler setup may work better.
+> this harness is probably overkill.** A simpler setup may work better
+> _(although some might call this a fairly simple setup)_.
 >
 > I’d also skip this if you don’t want to learn how things like agent routing,
 > permissions, and hooks work under the hood.
