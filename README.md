@@ -15,10 +15,10 @@ that need them. For example, a frontend project can add skills for its design
 system and accessibility checks without loading them into every backend task.
 
 **The local/per-project harness should complement the global one, not compete
-with it.** It should define when agents read and update `DECISION.md` and
-`ROADMAP.md`, and who approves changes. I’d use `DECISION.md` to record what we
-decided and why, and `ROADMAP.md` to track priorities, progress, and what comes
-next.
+with it.** It should define when agents read and update project documents and
+who approves changes. In the [project-local example](examples/project-local/),
+`DECISIONS.md` points to the reasons behind decisions, while `ROADMAP.md` tracks
+priorities, progress, and what comes next.
 
 > [!WARNING]
 > **If you can afford to run a flagship model all the time to do all the work,
