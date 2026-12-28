@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "protected_paths": [
+    ".opencode/freeze-policy.json",
+    "docs/CONTRACT.md"
+  ]
+}

@@ -1,26 +1,40 @@
 # Project-local example
 
-This directory is a fully anonymous example of project-local configuration for
-the harness. It demonstrates two layers that OpenCode resolves for a project:
+The global harness defines how agents work. This starter shows what one project
+adds: local checks, decisions, handoffs, and release rules.
 
-1. `AGENTS.md` adds project conventions on top of the global harness
-   instructions.
-2. `.opencode/global-guardrails.json` overrides guardrail settings for this
-   project only. Here it replaces the markdown linter command and lowers
-   `maxLintCommands` to `1`; it does not loosen secret or destructive-command
-   protections.
+## Follow one change
+
+Start with **E1 — Add a status column to CSV exports** in the
+[roadmap](docs/project/ROADMAP.md). The design is approved, but nobody has
+verified the change yet. The [decision index](docs/project/DECISIONS.md) points
+to the [contract](docs/CONTRACT.md): an existing importer depends on column
+order. Appending `status` preserves that guarantee. Inserting it between `id`
+and `name` requires explicit approval.
+
+[AGENTS.md](AGENTS.md) explains who updates those records.
+[CONTRIBUTING.md](CONTRIBUTING.md) covers review and release.
 
 ## Try it in a disposable project
 
-Copy the example into a new project directory, then edit the placeholders in
-`AGENTS.md` for that project:
+From the harness root, copy into a **new** directory, including `.opencode/`:
 
 ```sh
-mkdir -p example-project
-cp -R examples/project-local/. example-project/
+mkdir example-project && cp -R examples/project-local/. example-project/
 ```
 
-Open OpenCode from that directory and confirm that both the global and project
-instructions apply. The example contains no real project name, endpoint, account
-identifier, domain, path, or attribution; replace the placeholders with your own
-project details.
+Open OpenCode there and ask, “What’s the next step for E1, and which change
+would need approval?” No application or importer is included.
+
+## Adapt it to an existing project
+
+- Merge relevant instructions instead of overwriting existing files. Replace the
+  example records, build commands, and release flow with your own.
+- Adopt the [freeze policy](.opencode/freeze-policy.json), contract, and
+  matching instructions together only with owner approval. Reuse equivalent
+  protections if present. The policy guides agents; it does not block tools.
+- The [guardrail override](.opencode/global-guardrails.json) uses Deno to check
+  Markdown and limits linting to one command. Adapt it to your tools. It does
+  not relax secret or destructive-command protections.
+- For stricter review, a project can require a separate yes or no before each
+  premium final review, in addition to the normal permission prompt.
