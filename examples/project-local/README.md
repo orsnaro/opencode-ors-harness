@@ -17,10 +17,14 @@ and `name` requires explicit approval.
 
 ## Try it in a disposable project
 
-From the harness root, copy into a **new** directory, including `.opencode/`:
+From the harness root, create a separate Git repository so the freeze checks use
+the example's own `.opencode/` policy:
 
 ```sh
-mkdir example-project && cp -R examples/project-local/. example-project/
+project=$(mktemp -d) &&
+  cp -R examples/project-local/. "$project/" &&
+  git init -q "$project" &&
+  cd "$project"
 ```
 
 Open OpenCode there and ask, “What’s the next step for E1, and which change
