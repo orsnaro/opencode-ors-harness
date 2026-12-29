@@ -3,7 +3,11 @@
 This is my OpenCode setup for keeping AI-assisted development affordable and
 easy to review. The harness is the layer around the model: it decides which
 agent handles a task, when to ask me for approval, and what to check before
-calling the work done.
+calling the work done. 
+
+> note: I might Switch from OpenCode  to any better
+_not-bound-to-specific-llm_ tool at anytime! guess what this backup repo will 
+still help me too!
 
 I’m still refining this workflow. It’s one approach that works for me, not the
 only right way to use OpenCode. Take what fits your projects.
@@ -48,7 +52,7 @@ retries. Time per task is my last tie-breaker.
 I spend more reasoning effort on **deciding what to build and reviewing the
 result**. Once the plan is clear, a faster, cheaper model can often write the
 code just as well. In my experience, **DeepSeek 4.1 Flash at Max** is a strong
-implementer. It costs very little, sometimes nothing. I wouldn’t rely on it to
+implementer _-currently at early 2027-_. It costs very little, sometimes nothing. I wouldn’t rely on it to
 design the solution, plan the work, or give the final sign-off/review.
 
 ## Why I keep a human in the loop
